@@ -2,19 +2,23 @@
 
 <p align="center"><b>Turn hard-to-start conversations into cards you can open together—for partners, friends, families, and people who have only just met.</b></p>
 
-<p align="center"><a href="https://songhaifan.github.io/frankie-cards/">Introduction</a> · <a href="https://frank-cards.vercel.app">Open app</a> · <a href="docs/guide.en.md">Guide</a> · <a href="README.zh-CN.md">中文</a></p>
+<p align="center">把难开口的话，变成可以一起翻开的卡片。为伴侣、朋友、家人，以及刚刚认识的人准备。</p>
+
+<p align="center"><a href="https://songhaifan.github.io/frankie-cards/">Introduction / 项目介绍</a> · <a href="https://frank-cards.vercel.app">Open app / 打开应用</a> · <a href="docs/guide.en.md">Guide / 使用指南</a></p>
 
 <p align="center"><img src="docs/readme/assets/ui.png" width="900" alt="Frankie Cards — project preview"></p>
 
-## What it does
+## What it does / 可以做什么
 
-- Choose a pack that guides a conversation from light to meaningful.
-- Find the right energy with rounded Bouba and pointed Kiki questions.
-- Filter and combine packs, or create questions directly on the cards.
+- Choose a pack that guides a conversation from light to meaningful.<br>选一个对话包，让问题自然地从轻松走向深入。
+- Find the right energy with rounded Bouba and pointed Kiki questions.<br>用 Bouba 和 Kiki 两种问题能量，找到适合此刻的聊天方式。
+- Filter and combine packs, or create questions directly on the cards.<br>筛选、组合卡包，或直接在真实卡片上创作自己的问题。
 
-## Run locally
+## Run locally / 本地运行
 
 Requires Node.js 20+ and npm.
+
+需要 Node.js 20+ 与 npm。
 
 ```sh
 npm ci
@@ -23,11 +27,15 @@ npm run dev
 
 Open the Vite URL. Account and user-topic setup is documented in the [Supabase guide](supabase/README.md).
 
-## Before you start
+打开 Vite 输出的本地地址。账户与用户话题的配置见 [Supabase 说明](supabase/README.md)。
+
+## Before you start / 开始之前
 
 Built-in packs work without an account. Sign in to create private packs; public sharing requires review. Community work stays separate from official packs, and edits to published packs return to review.
 
-## For developers
+内置卡包无需登录。登录后可以创建私人卡包；公开分享需要提交审核。社区作品与官方内容分开呈现，修改已发布卡包后会重新进入审核。
+
+## For developers / 开发说明
 
 ```sh
 npm run build
@@ -35,7 +43,9 @@ npm run build
 
 See the [development notes](DEV-README.md) and [contribution guide](CONTRIBUTING_GUIDE.md).
 
-[Project guide](docs/guide.en.md) · [Artwork](docs/readme/README.md)
+原生开发见 [开发说明](DEV-README.md)，参与协作前请阅读 [贡献指南](CONTRIBUTING_GUIDE.md)。
+
+[Project guide / 项目指南](docs/guide.en.md) · [Artwork / 视觉素材](docs/readme/README.md)
 
 ---
 
