@@ -14,7 +14,7 @@ html {
   color: var(--site-ink);
   border: 1px solid var(--site-line);
   font-size: 14px;
-  font-weight: 650;
+  font-weight: 600;
   text-decoration: none;
 }
 
@@ -26,6 +26,31 @@ html {
 .site-brand {
   white-space: nowrap;
   flex-shrink: 0;
+  font-weight: 650;
+  letter-spacing: -0.015em;
+}
+
+.site-brand strong {
+  font-weight: 650;
+  letter-spacing: -0.015em;
+}
+
+.button {
+  font-weight: 600;
+  letter-spacing: 0;
+}
+
+.marketing-copy h1 {
+  font-weight: 650;
+  letter-spacing: -0.018em;
+  line-height: 1.08;
+}
+
+.marketing-note h2,
+.screens-head h2 {
+  font-weight: 650;
+  letter-spacing: -0.015em;
+  line-height: 1.15;
 }
 
 .site-nav-sep {
@@ -43,8 +68,8 @@ html {
 :lang(zh-CN) .marketing-note h2,
 :lang(zh-CN) .screens-head h2,
 :lang(zh-CN) .highlight-item h3 {
-  letter-spacing: -0.02em;
-  line-height: 1.12;
+  letter-spacing: 0;
+  line-height: 1.2;
 }
 
 .editorial-section {
@@ -71,9 +96,9 @@ html {
   margin: 0 0 12px;
   color: var(--site-ink);
   font-size: 20px;
-  font-weight: 760;
-  letter-spacing: -0.04em;
-  line-height: 1.18;
+  font-weight: 650;
+  letter-spacing: -0.01em;
+  line-height: 1.25;
 }
 
 .highlight-item p {
@@ -104,7 +129,7 @@ html {
 .energy-figure figcaption {
   color: var(--site-muted);
   font-size: 12.5px;
-  font-weight: 650;
+  font-weight: 600;
   line-height: 1.35;
 }
 
@@ -126,9 +151,6 @@ html {
   margin: 0;
   color: var(--site-ink);
   font-size: clamp(26px, 3.2vw, 40px);
-  font-weight: 820;
-  letter-spacing: -0.055em;
-  line-height: 1.04;
 }
 
 .screens-head p {
@@ -186,7 +208,7 @@ html {
   border-top: 1px solid var(--site-line);
   color: var(--site-muted);
   font-size: 13.5px;
-  font-weight: 600;
+  font-weight: 550;
 }
 
 @media (prefers-color-scheme: dark) {
