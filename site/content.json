@@ -1,120 +1,112 @@
 {
   "en": {
-    "headline": "A question between you.",
-    "intro": "Conversation cards for a shared table, a close friend, or a quiet moment alone.",
-    "open": "Open Cards",
-    "try": "Try a question",
+    "title": "Frankie Cards | Conversation cards",
+    "headline": "Frankie Cards. Talk together.",
+    "headline_lines": [
+      "Frankie Cards.",
+      "Talk together."
+    ],
+    "intro": "Place your phone on the table like a physical card deck for guided, face-to-face conversations.",
+    "open": "Open Frankie Cards",
+    "secondary": "How it works",
     "nav": [
-      "Cards",
-      "Try it",
-      "Screens"
+      "Highlights",
+      "Screens",
+      "Support"
     ],
-    "concept_title": "One card. Room for an answer.",
-    "concept": "Pick a pack for the moment, read a question aloud, and move on when you are ready.",
-    "features": [
-      [
-        "Ready-to-play packs",
-        "Jump straight in without signing up. Packs cover solo reflection, friends, partners, and family in English and Chinese."
-      ],
-      [
-        "Made for the table",
-        "Swipe or tap through cards, flip for extra notes, and rotate every other card toward the person across from you on mobile."
-      ],
-      [
-        "Mix or write your own",
-        "Sign in to blend packs, shuffle categories, or build your own decks—with optional AI drafting."
-      ]
+    "hero_alt": "Two people sharing coffee and conversation cards at a table",
+    "note_title": "A conversation with direction.",
+    "note_body": "Each pack moves gently from an easy opening, through deeper exploration and reflection, to a natural close—made for two people sitting across a table.",
+    "highlights": [
+      {
+        "title": "A phone on the table, like a physical deck",
+        "body": "Follow a guided conversation flow from the first card to the last, with Alternating Card Orientation rotating every other card to face the person sitting across from you."
+      },
+      {
+        "title": "Bouba & Kiki Question Energy",
+        "body": "Every card carries a subtle shape cue: rounded Bouba prompts invite warm stories and detail, while pointed Kiki prompts ask for deeper honesty.",
+        "energy_alt": "Pointed Kiki and rounded Bouba question energy shapes",
+        "energy_caption": "Pointed Kiki · Rounded Bouba"
+      },
+      {
+        "title": "Curated & Custom Packs",
+        "body": "Start right away with curated English and Chinese packs, or write and mix your own questions for the people and moment in front of you."
+      }
     ],
-    "demo_title": "Try a card",
-    "demo_note": "From the Confidence Boost pack.",
-    "next": "Next question",
-    "energy": [
-      "Open / Bouba",
-      "Pierce / Kiki"
+    "screens_title": "Inside the app",
+    "screens_intro": "Quiet surfaces that stay out of the conversation’s way.",
+    "screens": [
+      {
+        "id": "library",
+        "caption": "Curated packs on the table"
+      },
+      {
+        "id": "question",
+        "caption": "Single focused question card"
+      },
+      {
+        "id": "settings",
+        "caption": "Alternating card direction setting"
+      }
     ],
-    "energy_title": "Two shapes, two kinds of question.",
-    "energy_intro": "Each card carries a shape for the kind of conversation it invites.",
-    "energy_items": [
-      [
-        "Open / Bouba",
-        "Warm, curious prompts that invite stories and detail."
-      ],
-      [
-        "Pierce / Kiki",
-        "Sharper questions that look past rehearsed answers."
-      ]
-    ],
-    "energy_note": "Rounded for Bouba, pointed for Kiki.",
-    "gallery_title": "Inside the app",
-    "captions": [
-      "A question card from Confidence Boost",
-      "Browse themed packs in the library",
-      "Language, theme, and table rotation"
-    ],
-    "walkthrough": "Watch a card walkthrough",
-    "walkthrough_alt": "Navigating through conversation cards",
-    "source": "GitHub",
-    "footer": "A Frankie project by Songhai Fan",
+    "footer_brand": "Frankie Cards",
     "privacy": "Privacy",
-    "support": "Support"
+    "support": "Support",
+    "source": "GitHub"
   },
   "zh": {
-    "headline": "把问题，放在你们之间。",
-    "intro": "为同桌的人、熟悉的朋友，或独处的片刻，翻开一张对话卡。",
-    "open": "打开 Cards",
-    "try": "试读一个问题",
+    "title": "Frankie Cards | 对话卡片",
+    "headline": "Frankie Cards。一起聊聊。",
+    "headline_lines": [
+      "Frankie Cards。",
+      "一起聊聊。"
+    ],
+    "intro": "把手机放在桌中央，像一副实体对话卡一样，开启有方向的面对面交谈。",
+    "open": "打开 Frankie Cards",
+    "secondary": "了解特色",
     "nav": [
-      "认识卡片",
-      "试读",
-      "界面"
+      "特色",
+      "界面",
+      "帮助"
     ],
-    "concept_title": "一张卡片，留出回答的空间。",
-    "concept": "选一个适合此刻的卡包，读出一个问题，准备好后再翻向下一张。",
-    "features": [
-      [
-        "打开即玩的卡包",
-        "无需登录即可开始。涵盖独处、朋友、伴侣与家庭主题，支持中英双语。"
-      ],
-      [
-        "为面对面而设计",
-        "支持滑动与按键翻卡、背面补充说明，手机端还可交替旋转卡片面向对面的人。"
-      ],
-      [
-        "混搭或自己创作",
-        "登录后可组合卡包、打乱分类，或编写自己的专属卡组，也支持可选的 AI 辅助起草。"
-      ]
+    "hero_alt": "两个人在桌边边喝咖啡边分享对话卡片的插画",
+    "note_title": "有方向的一场对话。",
+    "note_body": "每组卡包从轻松的开场出发，穿过更真诚的探索与反思，再自然收尾——专为面对面而设计。",
+    "highlights": [
+      {
+        "title": "放在桌上的手机，像一副实体卡",
+        "body": "沿着引导式节奏从第一张聊到最后一张；开启「交替旋转卡片」后，每隔一张会自动转向坐在你对面的人。"
+      },
+      {
+        "title": "Bouba 与 Kiki 提问能量",
+        "body": "每张卡面都有一枚轻巧的形状提示：圆润的 Bouba 展开温暖的故事与细节，尖锐的 Kiki 邀请更坦诚的表达。",
+        "energy_alt": "左侧尖锐 Kiki 与右侧圆润 Bouba 提问能量形状",
+        "energy_caption": "尖锐 Kiki · 圆润 Bouba"
+      },
+      {
+        "title": "精选卡包与自建卡组",
+        "body": "打开即可畅玩中英双语精选卡包，也能混搭主题，或为眼前的人写下属于此刻的专属问题。"
+      }
     ],
-    "demo_title": "试读一张卡片",
-    "demo_note": "选自「自信加油站」卡包。",
-    "next": "下一个问题",
-    "energy": [
-      "展开 / Bouba",
-      "刺透 / Kiki"
+    "screens_title": "真实界面",
+    "screens_intro": "克制安静的画面，把注意力留给彼此。",
+    "screens": [
+      {
+        "id": "library",
+        "caption": "桌上的精选对话卡包"
+      },
+      {
+        "id": "question",
+        "caption": "专注的单张问题卡片"
+      },
+      {
+        "id": "settings",
+        "caption": "交替旋转与偏好设置"
+      }
     ],
-    "energy_title": "两种形状，两种提问方式。",
-    "energy_intro": "每张卡片都带有形状标记，提示它带来的对话节奏。",
-    "energy_items": [
-      [
-        "展开 / Bouba",
-        "带着好奇与细节，让故事自然展开。"
-      ],
-      [
-        "刺透 / Kiki",
-        "直指张力与转折，越过习惯性的回答。"
-      ]
-    ],
-    "energy_note": "圆润代表 Bouba，尖锐代表 Kiki。",
-    "gallery_title": "真实界面",
-    "captions": [
-      "「自信加油站」问题卡片",
-      "浏览不同主题的卡包库",
-      "语言、外观与交替旋转设置"
-    ],
-    "walkthrough": "观看卡片演示",
-    "walkthrough_alt": "翻阅对话卡片的动态演示",
-    "source": "GitHub",
-    "footer": "Songhai Fan 的 Frankie 系列项目",
+    "footer_brand": "Frankie Cards",
     "privacy": "隐私政策",
-    "support": "帮助"
+    "support": "帮助",
+    "source": "GitHub"
   }
 }
