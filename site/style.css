@@ -26,31 +26,31 @@ html {
 .site-brand {
   white-space: nowrap;
   flex-shrink: 0;
-  font-weight: 650;
-  letter-spacing: -0.015em;
+  font-weight: 550;
+  letter-spacing: 0;
 }
 
 .site-brand strong {
-  font-weight: 650;
-  letter-spacing: -0.015em;
+  font-weight: 550;
+  letter-spacing: 0;
 }
 
 .button {
-  font-weight: 600;
+  font-weight: 550;
   letter-spacing: 0;
 }
 
 .marketing-copy h1 {
-  font-weight: 650;
-  letter-spacing: -0.018em;
-  line-height: 1.08;
+  font-weight: 500;
+  letter-spacing: 0.005em;
+  line-height: 1.12;
 }
 
 .marketing-note h2,
 .screens-head h2 {
-  font-weight: 650;
-  letter-spacing: -0.015em;
-  line-height: 1.15;
+  font-weight: 500;
+  letter-spacing: 0.004em;
+  line-height: 1.16;
 }
 
 .site-nav-sep {
@@ -96,8 +96,8 @@ html {
   margin: 0 0 12px;
   color: var(--site-ink);
   font-size: 20px;
-  font-weight: 650;
-  letter-spacing: -0.01em;
+  font-weight: 550;
+  letter-spacing: 0;
   line-height: 1.25;
 }
 

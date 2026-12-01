@@ -109,7 +109,7 @@ def build(repo, out):
     <link rel="alternate" hreflang="zh-CN" href="{pages_url}zh/" />
     <link rel="stylesheet" href="{pre}fonts/allo/allo.css" />
     <link rel="stylesheet" href="{pre}frankcards-site.css" />
-    <link rel="stylesheet" href="{pre}style.css" />
+    <link rel="stylesheet" href="{pre}style.css?v=6fc54f40" />
     <meta property="og:type" content="website" />
     <meta property="og:title" content="{H(c['headline'], quote=True)}" />
     <meta property="og:description" content="{H(c['intro'], quote=True)}" />
