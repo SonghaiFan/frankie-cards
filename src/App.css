@@ -2073,6 +2073,17 @@ body {
   gap: 1rem;
 }
 
+.settings-author {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.65rem;
+  justify-self: end;
+  color: var(--material-muted-ink);
+  font-size: 0.8rem;
+}
+
+.settings-author:hover { text-decoration: underline; }
+
 .app-settings-header p,
 .app-settings-header h2 {
   margin: 0;
