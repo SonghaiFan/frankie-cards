@@ -131,9 +131,10 @@ export default function SettingsMenu({ isLanguageSwitching, onChangeLanguage }: 
                 <span />
               </span>
             </label>
-            <div style={{ textAlign: "center" }}>
-              <a href="https://github.com/SonghaiFan" style={{ fontSize: 13, letterSpacing: "normal", textTransform: "none", whiteSpace: "nowrap", padding: "4px", color: "inherit" }}>songhai fan/范松海</a>
-            </div>
+            <a href="https://github.com/SonghaiFan" className="settings-author">
+              <span className="frankie-signature" aria-hidden="true" />
+              {t("settings.author")}
+            </a>
           </motion.section>
         ) : null}
       </AnimatePresence>
