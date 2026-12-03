@@ -133,7 +133,7 @@ export default function SettingsMenu({ isLanguageSwitching, onChangeLanguage }: 
             </label>
             <a href="https://github.com/SonghaiFan" className="settings-author">
               <span className="frankie-signature" aria-hidden="true" />
-              {t("settings.author")}
+              Made by Songhai Fan
             </a>
           </motion.section>
         ) : null}
