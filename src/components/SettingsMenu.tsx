@@ -132,9 +132,7 @@ export default function SettingsMenu({ isLanguageSwitching, onChangeLanguage }: 
               </span>
             </label>
             <div style={{ textAlign: "center" }}>
-              <a href="https://github.com/SonghaiFan" aria-label="Made by Songhai Fan" style={{ display: "inline-flex", padding: "6px" }}>
-                <span aria-hidden="true" style={{ width: 76, height: 26, backgroundColor: "currentColor", mask: "url(/frankie-signature.svg) center / contain no-repeat" }} />
-              </a>
+              <a href="https://github.com/SonghaiFan" style={{ fontSize: 13, letterSpacing: "normal", textTransform: "none", whiteSpace: "nowrap", padding: "4px", color: "inherit" }}>songhai fan/范松海</a>
             </div>
           </motion.section>
         ) : null}
