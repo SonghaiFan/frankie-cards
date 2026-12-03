@@ -132,8 +132,8 @@ export default function SettingsMenu({ isLanguageSwitching, onChangeLanguage }: 
               </span>
             </label>
             <div style={{ textAlign: "center" }}>
-              <a href="https://songhaifan.github.io/frankie-cards/" aria-label="About Frankie Cards" style={{ display: "inline-flex", padding: "6px" }}>
-                <img src="/frankie-cards-logo.svg" alt="" width="48" height="48" style={{ borderRadius: "22.22%" }} />
+              <a href="https://github.com/SonghaiFan" aria-label="Made by Songhai Fan" style={{ display: "inline-flex", padding: "6px" }}>
+                <span aria-hidden="true" style={{ width: 76, height: 26, backgroundColor: "currentColor", mask: "url(/frankie-signature.svg) center / contain no-repeat" }} />
               </a>
             </div>
           </motion.section>

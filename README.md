@@ -4,7 +4,7 @@
 
 <p align="center">把难开口的话，变成可以一起翻开的卡片。为伴侣、朋友、家人，以及刚刚认识的人准备。</p>
 
-<p align="center"><a href="https://songhaifan.github.io/frankie-cards/">Introduction / 项目介绍</a> · <a href="https://frank-cards.vercel.app">Open app / 打开应用</a> · <a href="https://github.com/SonghaiFan/frankie-cards/issues">Issues</a></p>
+<p align="center"><a href="https://frank-cards.vercel.app">Open app / 打开应用</a> · <a href="docs/guide.md">Guide / 指南</a> · <a href="https://github.com/SonghaiFan/frankie-cards/issues">Issues</a></p>
 
 <p align="center"><img src="docs/readme/assets/ui.png" width="900" alt="Frankie Cards — project preview"></p>
 
@@ -20,6 +20,14 @@ cd frankie-cards
 npm ci
 npm run dev
 ```
+
+## Opening a conversation / 从一张牌开始
+
+Pick a built-in pack for quick play. Bouba cards invite a story or more detail. Kiki cards ask about tension or a contradiction. Each pack can have an opening and a closing card, and the closing stays at the end when the prompts are shuffled.
+
+可以直接用内置牌包开局。Bouba 适合展开故事，Kiki 用来追问矛盾。自编牌包从私人草稿开始，可提交审核后公开；牌包的语言、适合对象和收尾都由作者决定。
+
+[Pack format / 牌包结构](src/types/ConversationGame.ts) · [English guide](docs/guide.en.md)
 
 ## Architecture & Structure / 技术栈与目录结构
 
