@@ -229,5 +229,4 @@ apple-developer-certificate.p12
 .vercel
 
 # Standalone introduction build
-/_site/
 .env*

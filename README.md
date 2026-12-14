@@ -4,7 +4,7 @@
 
 <p align="center">把难开口的话，变成可以一起翻开的卡片。为伴侣、朋友、家人，以及刚刚认识的人准备。</p>
 
-<p align="center"><a href="https://frank-cards.vercel.app">Open app / 打开应用</a> · <a href="docs/guide.md">Guide / 指南</a> · <a href="https://github.com/SonghaiFan/frankie-cards/issues">Issues</a></p>
+<p align="center"><a href="https://cards.songhai.site">Open app / 打开应用</a> · <a href="docs/guide.md">Guide / 指南</a> · <a href="https://github.com/SonghaiFan/frankie-cards/issues">Issues</a></p>
 
 <p align="center"><img src="docs/readme/assets/ui.png" width="900" alt="Frankie Cards — project preview"></p>
 
@@ -23,9 +23,20 @@ npm run dev
 
 ## Opening a conversation / 从一张牌开始
 
-Pick a built-in pack for quick play. Bouba cards invite a story or more detail. Kiki cards ask about tension or a contradiction. Each pack can have an opening and a closing card, and the closing stays at the end when the prompts are shuffled.
+Place your phone on the table like a physical card deck—each pack moves from an easy opening, through deeper reflection, to a natural close:
 
-可以直接用内置牌包开局。Bouba 适合展开故事，Kiki 用来追问矛盾。自编牌包从私人草稿开始，可提交审核后公开；牌包的语言、适合对象和收尾都由作者决定。
+把手机放在桌中央，像一副实体对话卡一样，从轻松开场走到更深的交流与自然收尾：
+
+- **Alternating Card Orientation / 交替旋转卡片**：Turn on alternating direction in settings so every other card rotates to face the person sitting across from you. / 开启「交替旋转卡片」后，每隔一张会自动转向坐在对面的人。
+- **Bouba & Kiki Question Energy / Bouba 与 Kiki 提问能量**：Rounded **Bouba** prompts invite warm stories and detail; pointed **Kiki** prompts ask about tension, contradiction, and deeper honesty. Each pack can define an opening card and a fixed closing card that stays last when shuffled. / 圆润的 **Bouba** 展开温暖故事与细节，尖锐的 **Kiki** 追问张力与坦诚；每组牌包可指定开场卡与固定收尾卡。
+- **Curated & Custom Packs / 精选与自建卡包**：Play built-in English and Chinese packs right away, mix topics, or draft private custom packs and submit them for community publishing. / 内置中英双语精选卡包即开即玩，也支持混搭主题或自编私人草稿并提交社区公开。
+
+<table>
+  <tr>
+    <td width="50%"><img src="docs/readme/assets/question-current.png" alt="Single focused question card with Bouba/Kiki energy indicator / 专注的单张问题卡片与提问能量标识"></td>
+    <td width="50%"><img src="docs/readme/assets/settings-current.png" alt="Language, appearance, and alternating card direction settings / 语言、外观与交替旋转卡片设置"></td>
+  </tr>
+</table>
 
 [Pack format / 牌包结构](src/types/ConversationGame.ts) · [English guide](docs/guide.en.md)
 
