@@ -4,15 +4,19 @@ import {
   useContext,
   useEffect,
   useMemo,
+  useRef,
   useState,
   type ReactNode,
 } from "react";
 import type { Session, User } from "@supabase/supabase-js";
-import { getSupabaseClient, isSupabaseConfigured } from "../data/supabase/client";
+import { FrankieAuthProvider, useFrankieAuth } from "@frankie/auth/react";
+import { useTranslation } from "react-i18next";
+import { getFrankieClient, getSupabaseClient, isFrankieOneMode } from "../data/supabase/client";
 import type { ProfileRow } from "../data/supabase/database.types";
 
 export type AuthStatus = "disabled" | "loading" | "anonymous" | "authenticated";
 export type UserProfile = Pick<ProfileRow, "id" | "display_name" | "avatar_url" | "created_at" | "updated_at">;
+export type SignOutScope = "global" | "local" | "others";
 
 interface AuthContextValue {
   status: AuthStatus;
@@ -29,6 +33,7 @@ interface AuthContextValue {
   clearError: () => void;
   clearProfileError: () => void;
   signInWithPassword: (email: string, password: string) => Promise<void>;
+  /** Resolves `true` when a session exists right away (no email confirmation needed). */
   signUpWithPassword: (email: string, password: string) => Promise<boolean>;
   resendSignupConfirmation: (email: string) => Promise<void>;
   requestPasswordReset: (email: string) => Promise<void>;
@@ -37,71 +42,47 @@ interface AuthContextValue {
   updateProfile: (displayName: string) => Promise<void>;
   uploadAvatar: (file: File) => Promise<void>;
   deleteAccount: () => Promise<void>;
-  signOut: () => Promise<void>;
+  /** Default scope is Supabase's (`global`); pass `{ scope: "local" }` to sign out this device only. */
+  signOut: (options?: { scope?: SignOutScope }) => Promise<void>;
 }
 
 const AuthContext = createContext<AuthContextValue | null>(null);
+
+const PROFILE_COLUMNS = "id, display_name, avatar_url, created_at, updated_at";
+const WEB_ORIGIN = "https://cards.songhai.site";
 
 const readableAuthError = (error: unknown): string => (
   error instanceof Error ? error.message : "Account access is temporarily unavailable."
 );
 
-export function AuthProvider({ children }: { children: ReactNode }) {
-  const configured = isSupabaseConfigured();
-  const [session, setSession] = useState<Session | null>(null);
-  const [status, setStatus] = useState<AuthStatus>(configured ? "loading" : "disabled");
-  const [error, setError] = useState<string | null>(null);
-  const [isWorking, setIsWorking] = useState(false);
-  const [isPasswordRecovery, setIsPasswordRecovery] = useState(false);
+/** Tauri serves the app from `tauri://localhost`, which email links cannot open. */
+const resolveAuthRedirect = (): string | undefined => {
+  if (typeof window === "undefined") return undefined;
+  const isTauri = Boolean((window as Window & { __TAURI_INTERNALS__?: unknown }).__TAURI_INTERNALS__);
+  return isTauri ? WEB_ORIGIN : window.location.origin;
+};
+
+/**
+ * Profile + admin state for the legacy (pre-Frankie One) project, whose
+ * `public.profiles` has no `preferred_locale` column and whose admin check is
+ * `is_current_user_topic_admin()`. Inert in Frankie One mode.
+ */
+function useLegacyAccountState(enabled: boolean, userId: string | null) {
   const [isAdmin, setIsAdmin] = useState(false);
   const [profile, setProfile] = useState<UserProfile | null>(null);
   const [profileError, setProfileError] = useState<string | null>(null);
   const [isProfileLoading, setIsProfileLoading] = useState(false);
   const [isProfileWorking, setIsProfileWorking] = useState(false);
+  const accountGenRef = useRef(0);
 
   useEffect(() => {
-    if (!configured) return;
-
-    let cancelled = false;
-    let unsubscribe: (() => void) | undefined;
-
-    getSupabaseClient()
-      .then(async (client) => {
-        if (cancelled) return;
-
-        const { data: listener } = client.auth.onAuthStateChange((event, nextSession) => {
-          if (cancelled) return;
-          setSession(nextSession);
-          setStatus(nextSession ? "authenticated" : "anonymous");
-          if (event === "PASSWORD_RECOVERY") setIsPasswordRecovery(true);
-          if (event === "SIGNED_OUT") setIsPasswordRecovery(false);
-          setError(null);
-        });
-        unsubscribe = () => listener.subscription.unsubscribe();
-
-        const { data, error: sessionError } = await client.auth.getSession();
-        if (cancelled) return;
-        if (sessionError) throw sessionError;
-
-        setSession(data.session);
-        setStatus(data.session ? "authenticated" : "anonymous");
-      })
-      .catch((initializationError) => {
-        if (cancelled) return;
-        setError(readableAuthError(initializationError));
-        setStatus("anonymous");
-      });
-
-    return () => {
-      cancelled = true;
-      unsubscribe?.();
-    };
-  }, [configured]);
-
-  useEffect(() => {
-    const userId = session?.user.id;
-    if (!configured || !userId) {
-      setIsAdmin(false);
+    accountGenRef.current += 1;
+    setIsAdmin(false);
+    setProfile(null);
+    setProfileError(null);
+    setIsProfileWorking(false);
+    if (!enabled || !userId) {
+      setIsProfileLoading(false);
       return;
     }
 
@@ -119,11 +100,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     return () => {
       cancelled = true;
     };
-  }, [configured, session?.user.id]);
+  }, [enabled, userId]);
 
   useEffect(() => {
-    const userId = session?.user.id;
-    if (!configured || !userId) {
+    if (!enabled || !userId) {
       setProfile(null);
       setProfileError(null);
       setIsProfileLoading(false);
@@ -131,6 +111,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
 
     let cancelled = false;
+    setProfile(null);
     setIsProfileLoading(true);
     setProfileError(null);
 
@@ -138,7 +119,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       .then(async (client) => {
         const { data, error: profileLoadError } = await client
           .from("profiles")
-          .select("id, display_name, avatar_url, created_at, updated_at")
+          .select(PROFILE_COLUMNS)
           .eq("id", userId)
           .maybeSingle();
         if (profileLoadError) throw profileLoadError;
@@ -148,7 +129,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         const { data: createdProfile, error: profileCreateError } = await client
           .from("profiles")
           .insert({ id: userId })
-          .select("id, display_name, avatar_url, created_at, updated_at")
+          .select(PROFILE_COLUMNS)
           .single();
         if (profileCreateError) throw profileCreateError;
         return createdProfile;
@@ -166,139 +147,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     return () => {
       cancelled = true;
     };
-  }, [configured, session?.user.id]);
-
-  const clearError = useCallback(() => setError(null), []);
-  const clearProfileError = useCallback(() => setProfileError(null), []);
-
-  const signInWithPassword = useCallback(async (email: string, password: string) => {
-    if (!configured) {
-      setError("Accounts have not been connected yet.");
-      return;
-    }
-
-    setIsWorking(true);
-    setError(null);
-    try {
-      const client = await getSupabaseClient();
-      const { error: signInError } = await client.auth.signInWithPassword({
-        email: email.trim(),
-        password,
-      });
-      if (signInError) throw signInError;
-    } catch (signInError) {
-      setError(readableAuthError(signInError));
-      throw signInError;
-    } finally {
-      setIsWorking(false);
-    }
-  }, [configured]);
-
-  const signUpWithPassword = useCallback(async (email: string, password: string): Promise<boolean> => {
-    if (!configured) {
-      setError("Accounts have not been connected yet.");
-      return false;
-    }
-
-    setIsWorking(true);
-    setError(null);
-    try {
-      const client = await getSupabaseClient();
-      const { data, error: signUpError } = await client.auth.signUp({
-        email: email.trim(),
-        password,
-        options: {
-          emailRedirectTo: window.location.origin,
-        },
-      });
-      if (signUpError) throw signUpError;
-      return Boolean(data.session);
-    } catch (signUpError) {
-      setError(readableAuthError(signUpError));
-      throw signUpError;
-    } finally {
-      setIsWorking(false);
-    }
-  }, [configured]);
-
-  const resendSignupConfirmation = useCallback(async (email: string) => {
-    if (!configured) {
-      setError("Accounts have not been connected yet.");
-      return;
-    }
-
-    setIsWorking(true);
-    setError(null);
-    try {
-      const client = await getSupabaseClient();
-      const { error: resendError } = await client.auth.resend({
-        type: "signup",
-        email: email.trim(),
-        options: {
-          emailRedirectTo: window.location.origin,
-        },
-      });
-      if (resendError) throw resendError;
-    } catch (resendError) {
-      setError(readableAuthError(resendError));
-      throw resendError;
-    } finally {
-      setIsWorking(false);
-    }
-  }, [configured]);
-
-  const requestPasswordReset = useCallback(async (email: string) => {
-    if (!configured) {
-      setError("Accounts have not been connected yet.");
-      return;
-    }
-
-    setIsWorking(true);
-    setError(null);
-    try {
-      const client = await getSupabaseClient();
-      const { error: resetError } = await client.auth.resetPasswordForEmail(email.trim(), {
-        redirectTo: window.location.origin,
-      });
-      if (resetError) throw resetError;
-    } catch (resetError) {
-      setError(readableAuthError(resetError));
-      throw resetError;
-    } finally {
-      setIsWorking(false);
-    }
-  }, [configured]);
-
-  const updatePassword = useCallback(async (password: string) => {
-    if (!configured) {
-      setError("Accounts have not been connected yet.");
-      return;
-    }
-
-    setIsWorking(true);
-    setError(null);
-    try {
-      const client = await getSupabaseClient();
-      const { error: updateError } = await client.auth.updateUser({ password });
-      if (updateError) throw updateError;
-    } catch (updateError) {
-      setError(readableAuthError(updateError));
-      throw updateError;
-    } finally {
-      setIsWorking(false);
-    }
-  }, [configured]);
-
-  const finishPasswordRecovery = useCallback(() => {
-    setIsPasswordRecovery(false);
-    setError(null);
-  }, []);
+  }, [enabled, userId]);
 
   const updateProfile = useCallback(async (displayName: string) => {
-    const userId = session?.user.id;
     const normalizedName = displayName.trim();
-    if (!configured || !userId || !normalizedName) return;
+    if (!enabled || !userId || !normalizedName) return;
 
+    const gen = accountGenRef.current;
     setIsProfileWorking(true);
     setProfileError(null);
     try {
@@ -307,24 +162,24 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         .from("profiles")
         .update({ display_name: normalizedName.slice(0, 80) })
         .eq("id", userId)
-        .select("id, display_name, avatar_url, created_at, updated_at")
+        .select(PROFILE_COLUMNS)
         .single();
       if (profileUpdateError) throw profileUpdateError;
-      setProfile(data);
+      if (accountGenRef.current === gen) setProfile(data);
     } catch (profileUpdateError) {
-      setProfileError(readableAuthError(profileUpdateError));
+      if (accountGenRef.current === gen) setProfileError(readableAuthError(profileUpdateError));
       throw profileUpdateError;
     } finally {
-      setIsProfileWorking(false);
+      if (accountGenRef.current === gen) setIsProfileWorking(false);
     }
-  }, [configured, session?.user.id]);
+  }, [enabled, userId]);
 
   const uploadAvatar = useCallback(async (file: File) => {
-    const userId = session?.user.id;
-    if (!configured || !userId) return;
+    if (!enabled || !userId) return;
     if (!file.type.startsWith("image/")) throw new Error("Choose an image file.");
     if (file.size > 2 * 1024 * 1024) throw new Error("Avatar images must be 2 MB or smaller.");
 
+    const gen = accountGenRef.current;
     setIsProfileWorking(true);
     setProfileError(null);
     try {
@@ -341,81 +196,105 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         .from("profiles")
         .update({ avatar_url: avatarUrl })
         .eq("id", userId)
-        .select("id, display_name, avatar_url, created_at, updated_at")
+        .select(PROFILE_COLUMNS)
         .single();
       if (profileUpdateError) throw profileUpdateError;
-      setProfile(data);
+      if (accountGenRef.current === gen) setProfile(data);
     } catch (avatarError) {
-      setProfileError(readableAuthError(avatarError));
+      if (accountGenRef.current === gen) setProfileError(readableAuthError(avatarError));
       throw avatarError;
     } finally {
-      setIsProfileWorking(false);
+      if (accountGenRef.current === gen) setIsProfileWorking(false);
     }
-  }, [configured, session?.user.id]);
+  }, [enabled, userId]);
+
+  const clearProfileError = useCallback(() => setProfileError(null), []);
+
+  return {
+    isAdmin,
+    profile,
+    profileError,
+    isProfileLoading,
+    isProfileWorking,
+    updateProfile,
+    uploadAvatar,
+    clearProfileError,
+  };
+}
+
+/** Adapts `useFrankieAuth()` to the `useAuth()` contract the rest of Cards was built on. */
+function CardsAuthBridge({ children }: { children: ReactNode }) {
+  const frankie = useFrankieAuth();
+  const frankieOne = isFrankieOneMode();
+  const legacyEnabled = !frankieOne && frankie.status !== "disabled";
+  const userId = frankie.user?.id ?? null;
+  const legacy = useLegacyAccountState(legacyEnabled, userId);
+
+  const {
+    clearError: frankieClearError,
+    deleteAccount: frankieDeleteAccount,
+    finishPasswordRecovery,
+    hasAppRole,
+    requestPasswordReset: frankieRequestPasswordReset,
+    resendSignupConfirmation: frankieResendSignupConfirmation,
+    signInWithPassword,
+    signOut: frankieSignOut,
+    signUpWithPassword: frankieSignUpWithPassword,
+    updatePassword,
+    updateProfile: frankieUpdateProfile,
+    uploadAvatar: frankieUploadAvatar,
+  } = frankie;
+
+  const clearError = useCallback(() => frankieClearError(), [frankieClearError]);
+
+  // The SDK keeps one error slot per kind and clears both together.
+  const clearProfileError = frankieOne ? frankieClearError : legacy.clearProfileError;
+
+  const signUpWithPassword = useCallback(async (email: string, password: string) => {
+    const result = await frankieSignUpWithPassword(email, password);
+    return !result.needsConfirmation;
+  }, [frankieSignUpWithPassword]);
+
+  const resendSignupConfirmation = useCallback(async (email: string) => {
+    await frankieResendSignupConfirmation(email);
+  }, [frankieResendSignupConfirmation]);
+
+  const requestPasswordReset = useCallback(async (email: string) => {
+    await frankieRequestPasswordReset(email);
+  }, [frankieRequestPasswordReset]);
+
+  const frankieOneUpdateProfile = useCallback(async (displayName: string) => {
+    if (!displayName.trim()) return;
+    await frankieUpdateProfile({ displayName });
+  }, [frankieUpdateProfile]);
+
+  const frankieOneUploadAvatar = useCallback(async (file: File) => {
+    await frankieUploadAvatar(file);
+  }, [frankieUploadAvatar]);
 
   const deleteAccount = useCallback(async () => {
-    if (!configured || !session?.user.id) {
-      throw new Error("You need to be signed in to delete an account.");
-    }
+    await frankieDeleteAccount();
+  }, [frankieDeleteAccount]);
 
-    setIsWorking(true);
-    setError(null);
-    try {
-      const client = await getSupabaseClient();
-      const { data, error: deleteError } = await client.functions.invoke<{ deleted?: boolean }>("delete-account", {
-        body: { confirmation: "DELETE" },
-      });
-      if (deleteError || !data?.deleted) {
-        throw new Error("Your account could not be deleted. Please try again or contact Frankie Cards support.");
-      }
+  const signOut = useCallback(async (options?: { scope?: SignOutScope }) => {
+    await frankieSignOut(options);
+  }, [frankieSignOut]);
 
-      // The server invalidates the account first. Clear this device's persisted
-      // session independently, so the UI does not wait for an auth event.
-      await client.auth.signOut({ scope: "local" }).catch(() => undefined);
-      setSession(null);
-      setStatus("anonymous");
-      setIsPasswordRecovery(false);
-      setProfile(null);
-      setIsAdmin(false);
-    } catch (deleteError) {
-      const message = deleteError instanceof Error
-        ? deleteError.message
-        : "Your account could not be deleted. Please try again or contact Frankie Cards support.";
-      setError(message);
-      throw new Error(message);
-    } finally {
-      setIsWorking(false);
-    }
-  }, [configured, session?.user.id]);
-
-  const signOut = useCallback(async () => {
-    if (!configured) return;
-
-    setIsWorking(true);
-    setError(null);
-    try {
-      const client = await getSupabaseClient();
-      const { error: signOutError } = await client.auth.signOut();
-      if (signOutError) throw signOutError;
-      setSession(null);
-      setStatus("anonymous");
-      setIsPasswordRecovery(false);
-      setProfile(null);
-    } catch (signOutError) {
-      setError(readableAuthError(signOutError));
-      throw signOutError;
-    } finally {
-      setIsWorking(false);
-    }
-  }, [configured]);
+  const isAdmin = frankieOne ? hasAppRole("cards", "admin") : legacy.isAdmin;
+  const profile: UserProfile | null = frankieOne ? frankie.profile : legacy.profile;
+  const profileError = frankieOne ? frankie.profileError : legacy.profileError;
+  const isProfileLoading = frankieOne ? frankie.isProfileLoading : legacy.isProfileLoading;
+  const isProfileWorking = frankieOne ? frankie.isProfileWorking : legacy.isProfileWorking;
+  const updateProfile = frankieOne ? frankieOneUpdateProfile : legacy.updateProfile;
+  const uploadAvatar = frankieOne ? frankieOneUploadAvatar : legacy.uploadAvatar;
 
   const value = useMemo<AuthContextValue>(() => ({
-    status,
-    user: session?.user ?? null,
-    session,
-    error,
-    isWorking,
-    isPasswordRecovery,
+    status: frankie.status,
+    user: frankie.user,
+    session: frankie.session,
+    error: frankie.error,
+    isWorking: frankie.isWorking,
+    isPasswordRecovery: frankie.isPasswordRecovery,
     isAdmin,
     profile,
     profileError,
@@ -437,28 +316,48 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     clearError,
     clearProfileError,
     deleteAccount,
-    error,
     finishPasswordRecovery,
+    frankie.error,
+    frankie.isPasswordRecovery,
+    frankie.isWorking,
+    frankie.session,
+    frankie.status,
+    frankie.user,
     isAdmin,
     isProfileLoading,
     isProfileWorking,
-    isWorking,
-    isPasswordRecovery,
-    requestPasswordReset,
-    resendSignupConfirmation,
-    session,
     profile,
     profileError,
+    requestPasswordReset,
+    resendSignupConfirmation,
     signInWithPassword,
     signOut,
     signUpWithPassword,
-    status,
+    updatePassword,
     updateProfile,
     uploadAvatar,
-    updatePassword,
   ]);
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
+}
+
+export function AuthProvider({ children }: { children: ReactNode }) {
+  const { i18n } = useTranslation();
+  const language = i18n.resolvedLanguage ?? i18n.language ?? "en";
+  const locale = language.toLowerCase().startsWith("zh") ? "zh" : "en";
+  const frankieOne = isFrankieOneMode();
+
+  return (
+    <FrankieAuthProvider
+      client={getFrankieClient()}
+      locale={locale}
+      redirectTo={resolveAuthRedirect}
+      syncProfile={frankieOne}
+      syncRoles={frankieOne}
+    >
+      <CardsAuthBridge>{children}</CardsAuthBridge>
+    </FrankieAuthProvider>
+  );
 }
 
 export function useAuth(): AuthContextValue {

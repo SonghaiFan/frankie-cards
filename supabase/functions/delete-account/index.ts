@@ -18,7 +18,7 @@ Deno.serve(async (request) => {
   const authorization = request.headers.get("Authorization");
   if (!authorization?.startsWith("Bearer ")) return json({ error: "Unauthorized." }, 401);
 
-  const { confirmation } = await request.json().catch(() => ({}));
+  const { confirmation, expectedUserId } = await request.json().catch(() => ({}));
   if (confirmation !== "DELETE") return json({ error: "Confirmation is required." }, 400);
 
   const supabaseUrl = Deno.env.get("SUPABASE_URL");
@@ -34,6 +34,9 @@ Deno.serve(async (request) => {
   });
   const { data: { user }, error: userError } = await userClient.auth.getUser();
   if (userError || !user) return json({ error: "Unauthorized." }, 401);
+  if (expectedUserId !== undefined && (typeof expectedUserId !== "string" || expectedUserId !== user.id)) {
+    return json({ error: "Account mismatch. Refresh and confirm again." }, 409);
+  }
 
   const adminClient = createClient(supabaseUrl, serviceRoleKey, {
     auth: { autoRefreshToken: false, persistSession: false },

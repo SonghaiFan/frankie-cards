@@ -29,6 +29,7 @@
     "@fortawesome/fontawesome-svg-core": "^6.7.2",
     "@fortawesome/free-solid-svg-icons": "^6.7.2",
     "@fortawesome/react-fontawesome": "^0.2.2",
+    "@frankie/auth": "file:vendor/frankie-auth-0.1.0.tgz",
     "@supabase/supabase-js": "^2.58.0",
     "@tauri-apps/api": "^2",
     "@tauri-apps/plugin-opener": "^2",

@@ -21,6 +21,13 @@ type AuthMode =
 
 type EditableAuthMode = "signIn" | "signUp" | "forgotPassword";
 
+/** New passwords need 8+ characters; sign-in accepts any length so migrated 6-character passwords still work. */
+const MIN_NEW_PASSWORD_LENGTH = 8;
+
+const isPasswordAcceptable = (mode: "signIn" | "signUp", password: string): boolean => (
+  mode === "signUp" ? password.length >= MIN_NEW_PASSWORD_LENGTH : password.length > 0
+);
+
 export default function AuthDialog({ initialMode = "signIn", onClose }: AuthDialogProps) {
   const { t } = useTranslation();
   const {
@@ -52,10 +59,13 @@ export default function AuthDialog({ initialMode = "signIn", onClose }: AuthDial
 
   const closeDialog = useCallback(async () => {
     if (isPasswordRecovery) {
+      // Cancelling recovery drops only this device's recovery session; stay open
+      // if local cleanup fails so the one-time recovery session is never abandoned.
       try {
-        await signOut();
-      } finally {
+        await signOut({ scope: "local" });
         onClose();
+      } catch {
+        // AuthProvider exposes the readable error beside the fields.
       }
       return;
     }
@@ -114,7 +124,7 @@ export default function AuthDialog({ initialMode = "signIn", onClose }: AuthDial
 
   const submitCredentials = async (event: FormEvent) => {
     event.preventDefault();
-    if ((mode !== "signIn" && mode !== "signUp") || !email.trim() || password.length < 8) return;
+    if ((mode !== "signIn" && mode !== "signUp") || !email.trim() || !isPasswordAcceptable(mode, password)) return;
 
     try {
       if (mode === "signUp") {
@@ -159,7 +169,7 @@ export default function AuthDialog({ initialMode = "signIn", onClose }: AuthDial
   const submitNewPassword = async (event: FormEvent) => {
     event.preventDefault();
     clearMessages();
-    if (newPassword.length < 8) return;
+    if (newPassword.length < MIN_NEW_PASSWORD_LENGTH) return;
     if (newPassword !== confirmedPassword) {
       setFormError(t("account.passwordMismatch"));
       return;
@@ -299,7 +309,7 @@ export default function AuthDialog({ initialMode = "signIn", onClose }: AuthDial
                       clearMessages();
                     }}
                     autoComplete="new-password"
-                    minLength={8}
+                    minLength={MIN_NEW_PASSWORD_LENGTH}
                     required
                     placeholder={t("account.passwordPlaceholder")}
                   />
@@ -314,7 +324,7 @@ export default function AuthDialog({ initialMode = "signIn", onClose }: AuthDial
                       clearMessages();
                     }}
                     autoComplete="new-password"
-                    minLength={8}
+                    minLength={MIN_NEW_PASSWORD_LENGTH}
                     required
                     placeholder={t("account.passwordPlaceholder")}
                   />
@@ -324,7 +334,7 @@ export default function AuthDialog({ initialMode = "signIn", onClose }: AuthDial
                 <button
                   className="account-primary-button"
                   type="submit"
-                  disabled={isWorking || newPassword.length < 8 || confirmedPassword.length < 8}
+                  disabled={isWorking || newPassword.length < MIN_NEW_PASSWORD_LENGTH || confirmedPassword.length < MIN_NEW_PASSWORD_LENGTH}
                 >
                   {isWorking ? t("account.updatingPassword") : t("account.updatePassword")}
                 </button>
@@ -419,7 +429,7 @@ export default function AuthDialog({ initialMode = "signIn", onClose }: AuthDial
                       clearMessages();
                     }}
                     autoComplete={mode === "signUp" ? "new-password" : "current-password"}
-                    minLength={8}
+                    minLength={mode === "signUp" ? MIN_NEW_PASSWORD_LENGTH : undefined}
                     required
                     placeholder={t("account.passwordPlaceholder")}
                   />
@@ -428,7 +438,7 @@ export default function AuthDialog({ initialMode = "signIn", onClose }: AuthDial
                 {mode === "signUp" ? <p className="account-form-note">{t("account.passwordHint")}</p> : null}
                 {renderMessage()}
 
-                <button className="account-primary-button" type="submit" disabled={isWorking || !email.trim() || password.length < 8}>
+                <button className="account-primary-button" type="submit" disabled={isWorking || !email.trim() || !isPasswordAcceptable(mode, password)}>
                   {isWorking
                     ? t(mode === "signUp" ? "account.creatingAccount" : "account.signingIn")
                     : t(mode === "signUp" ? "account.createAccount" : "account.signIn")}

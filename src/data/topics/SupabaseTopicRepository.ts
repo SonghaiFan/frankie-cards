@@ -2,7 +2,7 @@ import type { SupabaseClient, User } from "@supabase/supabase-js";
 import type { ConversationGame } from "../../types/ConversationGame";
 import type { SaveTopicInput, TopicListOptions, TopicRecord } from "../../types/Topic";
 import { toGameLanguage, toTopicLanguage } from "../../types/Topic";
-import { getSupabaseClient } from "../supabase/client";
+import { getCardsDataClient, getSupabaseClient } from "../supabase/client";
 import type { Database, Json, TopicInsert, TopicRow, TopicUpdate } from "../supabase/database.types";
 import { normalizeConversationGame } from "./normalizeConversationGame";
 import type { MutableTopicRepository } from "./TopicRepository";
@@ -108,7 +108,8 @@ export class SupabaseTopicRepository implements MutableTopicRepository {
   async list(options: TopicListOptions = {}): Promise<TopicRecord[]> {
     try {
       const client = await getSupabaseClient();
-      let query = client
+      const cards = await getCardsDataClient();
+      let query = cards
         .from("topics")
         .select("*");
 
@@ -148,8 +149,8 @@ export class SupabaseTopicRepository implements MutableTopicRepository {
 
   async getById(id: string): Promise<TopicRecord | null> {
     try {
-      const client = await getSupabaseClient();
-      const { data, error } = await client
+      const cards = await getCardsDataClient();
+      const { data, error } = await cards
         .from("topics")
         .select("*")
         .eq("id", id)
@@ -165,7 +166,8 @@ export class SupabaseTopicRepository implements MutableTopicRepository {
     try {
       const client = await getSupabaseClient();
       const user = await requireUser(client);
-      const { data, error } = await client
+      const cards = await getCardsDataClient();
+      const { data, error } = await cards
         .from("topics")
         .insert(gameToInsert(input, user.id))
         .select("*")
@@ -182,7 +184,8 @@ export class SupabaseTopicRepository implements MutableTopicRepository {
     try {
       const client = await getSupabaseClient();
       await requireUser(client);
-      const { data, error } = await client
+      const cards = await getCardsDataClient();
+      const { data, error } = await cards
         .from("topics")
         .update(gameToUpdate(input))
         .eq("id", id)
@@ -200,7 +203,8 @@ export class SupabaseTopicRepository implements MutableTopicRepository {
     try {
       const client = await getSupabaseClient();
       await requireUser(client);
-      const { data, error } = await client
+      const cards = await getCardsDataClient();
+      const { data, error } = await cards
         .from("topics")
         .update({
           status: "pending_review",
@@ -221,7 +225,8 @@ export class SupabaseTopicRepository implements MutableTopicRepository {
     try {
       const client = await getSupabaseClient();
       await requireUser(client);
-      const { data, error } = await client
+      const cards = await getCardsDataClient();
+      const { data, error } = await cards
         .from("topics")
         .update({ status: "draft", visibility: "private" })
         .eq("id", id)
@@ -239,7 +244,8 @@ export class SupabaseTopicRepository implements MutableTopicRepository {
     try {
       const client = await getSupabaseClient();
       await requireUser(client);
-      const { data, error } = await client.rpc("review_topic", {
+      const cards = await getCardsDataClient();
+      const { data, error } = await cards.rpc("review_topic", {
         topic_id: id,
         decision,
         reason: reason?.trim() || null,
@@ -256,7 +262,8 @@ export class SupabaseTopicRepository implements MutableTopicRepository {
     try {
       const client = await getSupabaseClient();
       await requireUser(client);
-      const { data, error } = await client.from("topics").delete().eq("id", id).select("id").maybeSingle();
+      const cards = await getCardsDataClient();
+      const { data, error } = await cards.from("topics").delete().eq("id", id).select("id").maybeSingle();
       if (error) throw error;
       if (!data) throw new TopicRepositoryError("Could not delete the topic.");
     } catch (error) {

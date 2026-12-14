@@ -8,7 +8,7 @@ import {
   type ReactNode,
 } from "react";
 import { useAuth } from "../auth/AuthProvider";
-import { getSupabaseClient, isSupabaseConfigured } from "../data/supabase/client";
+import { getCardsDataClient, isSupabaseConfigured } from "../data/supabase/client";
 
 interface PackLikeState {
   count: number;
@@ -31,7 +31,7 @@ const EMPTY_LIKE_STATE: PackLikeState = { count: 0, liked: false };
 const PackLikesContext = createContext<PackLikesContextValue | null>(null);
 
 export function PackLikesProvider({ children, onRequireAuth, packIds }: PackLikesProviderProps) {
-  const { status, user } = useAuth();
+  const { isPasswordRecovery, status, user } = useAuth();
   const [summary, setSummary] = useState<Record<string, PackLikeState>>({});
   const [workingIds, setWorkingIds] = useState<Set<string>>(() => new Set());
   const packIdsKey = packIds.join("|");
@@ -44,8 +44,8 @@ export function PackLikesProvider({ children, onRequireAuth, packIds }: PackLike
     }
 
     let cancelled = false;
-    getSupabaseClient()
-      .then((client) => client.rpc("get_pack_like_summary", { requested_pack_ids: stablePackIds }))
+    getCardsDataClient()
+      .then((cards) => cards.rpc("get_pack_like_summary", { requested_pack_ids: stablePackIds }))
       .then(({ data, error }) => {
         if (error) throw error;
         if (cancelled) return;
@@ -74,7 +74,7 @@ export function PackLikesProvider({ children, onRequireAuth, packIds }: PackLike
   const isWorking = useCallback((packId: string): boolean => workingIds.has(packId), [workingIds]);
 
   const toggleLike = useCallback(async (packId: string) => {
-    if (status !== "authenticated" || !user) {
+    if (status !== "authenticated" || !user || isPasswordRecovery) {
       onRequireAuth();
       return;
     }
@@ -90,10 +90,10 @@ export function PackLikesProvider({ children, onRequireAuth, packIds }: PackLike
     setSummary((current) => ({ ...current, [packId]: optimistic }));
 
     try {
-      const client = await getSupabaseClient();
+      const cards = await getCardsDataClient();
       const result = previous.liked
-        ? await client.from("pack_likes").delete().eq("user_id", user.id).eq("pack_id", packId)
-        : await client.from("pack_likes").insert({ user_id: user.id, pack_id: packId });
+        ? await cards.from("pack_likes").delete().eq("user_id", user.id).eq("pack_id", packId)
+        : await cards.from("pack_likes").insert({ user_id: user.id, pack_id: packId });
       if (result.error) throw result.error;
     } catch (likeError) {
       setSummary((current) => ({ ...current, [packId]: previous }));

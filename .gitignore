@@ -163,6 +163,8 @@ $RECYCLE.BIN/
 
 # Output of 'npm pack'
 *.tgz
+# Vendored @frankie/auth SDK: must be committed so Vercel can install it.
+!vendor/*.tgz
 
 # Yarn Integrity file
 .yarn-integrity
@@ -228,3 +230,4 @@ apple-developer-certificate.p12
 
 # Standalone introduction build
 /_site/
+.env*

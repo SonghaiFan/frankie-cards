@@ -34,6 +34,12 @@ export default function ProfileEditor({ onAccountDeleted }: ProfileEditorProps) 
     setDisplayName(profile?.display_name ?? "");
   }, [profile?.display_name]);
 
+  useEffect(() => {
+    setDeleteConfirmation("");
+    setIsDeleteOpen(false);
+    setSaved(false);
+  }, [user?.id]);
+
   const submitProfile = async (event: FormEvent) => {
     event.preventDefault();
     if (!displayName.trim()) return;
