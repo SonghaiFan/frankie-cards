@@ -4,22 +4,9 @@
 
 <p align="center">把难开口的话，变成可以一起翻开的卡片。为伴侣、朋友、家人，以及刚刚认识的人准备。</p>
 
-<p align="center"><a href="https://cards.songhai.site">Open app / 打开应用</a> · <a href="docs/guide.md">Guide / 指南</a> · <a href="https://github.com/SonghaiFan/frankie-cards/issues">Issues</a></p>
+<p align="center"><a href="https://cards.songhai.site">Open app / 打开应用</a> · <a href="https://github.com/SonghaiFan/frankie-cards/issues">Issues</a></p>
 
-<p align="center"><img src="docs/readme/assets/ui.png" width="900" alt="Frankie Cards — project preview"></p>
-
-## Quick Start / 本地运行
-
-Requires Node.js 20+ and npm. Built-in packs work locally with no environment variables; for authentication, custom topics, and community features, copy [`.env.example`](.env.example) to `.env.local` and configure `VITE_SUPABASE_URL` and `VITE_SUPABASE_PUBLISHABLE_KEY` (see [supabase/README.md](supabase/README.md)).
-
-需要 Node.js 20+ 与 npm。内置卡包无需环境变量即可本地运行；如需启用账号、自定义话题与社区功能，请复制 [`.env.example`](.env.example) 为 `.env.local` 并填写 `VITE_SUPABASE_URL` 与 `VITE_SUPABASE_PUBLISHABLE_KEY`（详见 [supabase/README.md](supabase/README.md)）。
-
-```sh
-git clone https://github.com/SonghaiFan/frankie-cards.git
-cd frankie-cards
-npm ci
-npm run dev
-```
+<p align="center"><img src="docs/readme/assets/demo.gif" width="760" alt="Frankie Cards — live card deck interaction demo"></p>
 
 ## Opening a conversation / 从一张牌开始
 
@@ -31,14 +18,30 @@ Place your phone on the table like a physical card deck—each pack moves from a
 - **Bouba & Kiki Question Energy / Bouba 与 Kiki 提问能量**：Rounded **Bouba** prompts invite warm stories and detail; pointed **Kiki** prompts ask about tension, contradiction, and deeper honesty. Each pack can define an opening card and a fixed closing card that stays last when shuffled. / 圆润的 **Bouba** 展开温暖故事与细节，尖锐的 **Kiki** 追问张力与坦诚；每组牌包可指定开场卡与固定收尾卡。
 - **Curated & Custom Packs / 精选与自建卡包**：Play built-in English and Chinese packs right away, mix topics, or draft private custom packs and submit them for community publishing. / 内置中英双语精选卡包即开即玩，也支持混搭主题或自编私人草稿并提交社区公开。
 
+### Screenshots / 界面截图
+
 <table>
   <tr>
-    <td width="50%"><img src="docs/readme/assets/question-current.png" alt="Single focused question card with Bouba/Kiki energy indicator / 专注的单张问题卡片与提问能量标识"></td>
-    <td width="50%"><img src="docs/readme/assets/settings-current.png" alt="Language, appearance, and alternating card direction settings / 语言、外观与交替旋转卡片设置"></td>
+    <td width="33%"><img src="docs/readme/assets/ui.png" alt="Curated conversation packs on the table"><br>Pack library / 卡包大厅</td>
+    <td width="33%"><img src="docs/readme/assets/question-current.png" alt="Single focused question card with Bouba/Kiki indicator"><br>Question card / 单张问题卡</td>
+    <td width="33%"><img src="docs/readme/assets/settings-current.png" alt="Language, appearance, and alternating card direction settings"><br>Settings / 偏好与交替旋转</td>
   </tr>
 </table>
 
-[Pack format / 牌包结构](src/types/ConversationGame.ts) · [English guide](docs/guide.en.md)
+[Pack format / 牌包结构](src/types/ConversationGame.ts) · [Supabase setup / 后端配置](supabase/README.md)
+
+## Quick Start / 本地运行
+
+Requires Node.js 20+ and npm. Built-in packs work locally with no environment variables; for authentication, custom topics, and community features, copy [`.env.example`](.env.example) to `.env.local` and configure `VITE_FRANKIE_ONE_URL` and `VITE_FRANKIE_ONE_PUBLISHABLE_KEY` (see [supabase/README.md](supabase/README.md)).
+
+需要 Node.js 20+ 与 npm。内置卡包无需环境变量即可本地运行；如需启用账号、自定义话题与社区功能，请复制 [`.env.example`](.env.example) 为 `.env.local` 并配置 Frankie One / Supabase 环境变量（详见 [supabase/README.md](supabase/README.md)）。
+
+```sh
+git clone https://github.com/SonghaiFan/frankie-cards.git
+cd frankie-cards
+npm ci
+npm run dev
+```
 
 ## Architecture & Structure / 技术栈与目录结构
 
