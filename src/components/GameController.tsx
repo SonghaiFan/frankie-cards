@@ -1,5 +1,10 @@
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useRef } from "react";
 import { ConversationGame } from "../types/ConversationGame";
+import {
+  buildSyntheticGame,
+  localizeSessionQuestions,
+  type SessionQuestion,
+} from "../utils/sessionLocalization";
 import GameLanding from "./GameLanding";
 import GameSettings from "./GameSettings";
 import GamePlay from "./GamePlay";
@@ -20,136 +25,86 @@ interface GameControllerProps {
   sessionEntryId?: string;
 }
 
-const prepareQuickQuestions = (game: ConversationGame) => {
-  const processedQuestions: any[] = [];
+const getSessionSignature = (games: ConversationGame[]) => (
+  games.map((game) => game.testID).join("|")
+);
 
-  game.questions.forEach((categoryData) => {
-    const categoryQuestions = categoryData.questions.map((question, questionIndex) => ({
+const prepareQuickQuestions = (game: ConversationGame): SessionQuestion[] => {
+  const processedQuestions: SessionQuestion[] = [];
+
+  game.questions.forEach((categoryData, categoryIndex) => {
+    const categoryQuestions: SessionQuestion[] = categoryData.questions.map((question, questionIndex) => ({
       ...question,
       category: categoryData.category,
-      categoryIndex: game.questions.findIndex((category) => category.category === categoryData.category),
+      categoryIndex,
       questionIndex,
       originGame: game.app.title,
+      originGameId: game.testID,
     }));
 
     processedQuestions.push(...[...categoryQuestions].sort(() => Math.random() - 0.5));
   });
 
-  const endQuestions = processedQuestions.filter((question: any) => question.type === "end");
-  const nonEndQuestions = processedQuestions.filter((question: any) => question.type !== "end");
+  const endQuestions = processedQuestions.filter((question) => question.type === "end");
+  const nonEndQuestions = processedQuestions.filter((question) => question.type !== "end");
   return [...nonEndQuestions, ...endQuestions];
 };
 
 const GameController: React.FC<GameControllerProps> = ({ games, onExit, mode, sessionEntryId }) => {
-  console.log("GameController mounted with games:", games?.length);
-
   const [currentStage, setCurrentStage] = useState<GameStage>(() => {
     if (mode === "quick") return GameStage.PLAYING;
     if (games.length === 1) return GameStage.LANDING;
     return games.length > 1 ? GameStage.SETTINGS : GameStage.PLAYING;
   });
   const [syntheticGame, setSyntheticGame] = useState<ConversationGame | null>(() => (
-    games.length === 1 ? games[0] : null
+    buildSyntheticGame(games)
   ));
-  const [mixedQuestions, setMixedQuestions] = useState<any[]>(() => (
+  const [mixedQuestions, setMixedQuestions] = useState<SessionQuestion[]>(() => (
     mode === "quick" && games.length === 1 ? prepareQuickQuestions(games[0]) : []
   ));
 
   // Single Game specific state
-  const [selectedCategories, setSelectedCategories] = useState<string[]>(() => (
-    games.length === 1 ? Object.keys(games[0].theme.categories) : []
-  ));
+  const [selectedCategories, setSelectedCategories] = useState<string[]>(() => {
+    const initialGame = buildSyntheticGame(games);
+    return initialGame ? Object.keys(initialGame.theme.categories) : [];
+  });
   const [questionPercentage, setQuestionPercentage] = useState(100);
   const [isChaosMode, setIsChaosMode] = useState(false);
+  const sessionSignatureRef = useRef<string>(getSessionSignature(games));
 
   useEffect(() => {
-    console.log("Processing games in GameController");
     if (!games || games.length === 0) {
-        console.error("No games provided to GameController");
-        return;
+      console.error("No games provided to GameController");
+      return;
     }
 
-    // CASE 1: Single Game Selected
+    const nextSignature = getSessionSignature(games);
+    const nextSyntheticGame = buildSyntheticGame(games);
+    if (!nextSyntheticGame) return;
+
+    // Same pack(s), e.g. language switched mid-session: translate text in-place
+    // without resetting stage, selections, shuffle order, or current card index.
+    if (nextSignature === sessionSignatureRef.current) {
+      setSyntheticGame(nextSyntheticGame);
+      setMixedQuestions((prev) => localizeSessionQuestions(prev, nextSyntheticGame));
+      return;
+    }
+
+    sessionSignatureRef.current = nextSignature;
+    setSyntheticGame(nextSyntheticGame);
+    setSelectedCategories(Object.keys(nextSyntheticGame.theme.categories));
+
     if (games.length === 1) {
-        const singleGame = games[0];
-        if (syntheticGame?.testID === singleGame.testID) return;
-
-        setSyntheticGame(singleGame);
-        setSelectedCategories(Object.keys(singleGame.theme.categories));
-        
-        if (mode === "quick") {
-            setMixedQuestions(prepareQuickQuestions(singleGame));
-            setCurrentStage(GameStage.PLAYING);
-
-        } else {
-            // Standard Flow
-            setCurrentStage(GameStage.LANDING);
-        }
-        return;
+      if (mode === "quick") {
+        setMixedQuestions(prepareQuickQuestions(games[0]));
+        setCurrentStage(GameStage.PLAYING);
+      } else {
+        setCurrentStage(GameStage.LANDING);
+      }
+      return;
     }
 
-    // CASE 2: Multiple Games Selected -> Merge and Prepare for Settings
-    if (games.length > 1) {
-        // ... (merging logic remains same) ...
-        // 1. Merge Categories
-        const mergedCategories: Record<string, any> = {};
-        const mergedQuestions: any[] = [];
-
-        games.forEach((game) => {
-            // Add each category with unique key
-            Object.entries(game.theme.categories).forEach(([key, category]) => {
-                const uniqueKey = `${game.testID}_${key}`;
-                mergedCategories[uniqueKey] = {
-                ...category,
-                name: `${(category.name.length > 15 ? category.name.substring(0,12) + "..." : category.name)} (${game.app.title})`, // Append game title for clarity in settings
-                originGame: game.app.title 
-                };
-            });
-
-            // Add questions grouped by new unique category
-            game.questions.forEach((qGroup: any) => {
-                const uniqueKey = `${game.testID}_${qGroup.category}`;
-                
-                // Remap inner questions to use the new category key
-                const questionsWithType = qGroup.questions.map((q: any) => ({
-                    ...q,
-                    category: uniqueKey,
-                    originGame: game.app.title
-                }));
-
-                mergedQuestions.push({
-                    category: uniqueKey,
-                    questions: questionsWithType
-                });
-            });
-        });
-
-        // 2. Create Synthetic Game Object with STRUCTURED questions (for Settings)
-        const newSyntheticGame: ConversationGame = {
-            testID: "mixed-session",
-            app: {
-                title: "Mixed Session",
-                subtitle: `${games.length} Packs Combined`,
-                language: games[0].app.language, 
-                type: "normal",
-                playerGroup: games[0].app.playerGroup
-            },
-            ui: games[0].ui, 
-            theme: {
-                categories: mergedCategories
-            },
-            questions: mergedQuestions // Essential for Settings to work!
-        };
-
-        setSyntheticGame(newSyntheticGame);
-        
-        // Initialize all categories as selected
-        setSelectedCategories(Object.keys(mergedCategories));
-
-        // Go to Settings for Multi-Pack too!
-        setCurrentStage(GameStage.SETTINGS);
-    }
-
+    setCurrentStage(GameStage.SETTINGS);
   }, [games, mode]);
 
 

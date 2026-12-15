@@ -1,5 +1,5 @@
 import { lazy, Suspense, useCallback, useEffect, useState } from "react";
-import { AnimatePresence, motion } from "motion/react";
+import { AnimatePresence } from "motion/react";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { faShieldHalved, faUser } from "@fortawesome/free-solid-svg-icons";
 import { useTranslation } from "react-i18next";
@@ -10,11 +10,6 @@ import SettingsMenu from "../SettingsMenu";
 const AuthDialog = lazy(() => import("./AuthDialog"));
 const MyTopicsPanel = lazy(() => import("./MyTopicsPanel"));
 const AdminReviewPanel = lazy(() => import("./AdminReviewPanel"));
-
-const languageLayoutTransition = {
-  duration: 0.58,
-  ease: [0.16, 1, 0.3, 1] as const,
-};
 
 interface PanelLoadingFallbackProps {
   alignEnd: boolean;
@@ -71,11 +66,9 @@ export default function AccountHub({ authDialogRequest, isLanguageSwitching, onC
 
   return (
     <>
-      <motion.nav
-        layout
+      <nav
         className="account-toolbar"
         aria-label={t("account.toolbarLabel")}
-        transition={{ layout: languageLayoutTransition }}
       >
         <SettingsMenu
           isLanguageSwitching={isLanguageSwitching}
@@ -89,21 +82,18 @@ export default function AccountHub({ authDialogRequest, isLanguageSwitching, onC
         ) : (
           <>
             {authenticated && isAdmin ? (
-              <motion.button
-                layout
+              <button
                 type="button"
                 className="account-toolbar-button"
                 onClick={() => setOpenPanel("admin")}
                 aria-haspopup="dialog"
                 aria-label={t("admin.reviewTitle")}
-                transition={{ layout: languageLayoutTransition }}
               >
                 <FontAwesomeIcon icon={faShieldHalved} />
                 <span>{t("admin.toolbar")}</span>
-              </motion.button>
+              </button>
             ) : null}
-            <motion.button
-              layout
+            <button
               type="button"
               className="account-toolbar-button"
               onClick={() => {
@@ -112,7 +102,6 @@ export default function AccountHub({ authDialogRequest, isLanguageSwitching, onC
               }}
               aria-haspopup="dialog"
               aria-label={authenticated ? t("account.myTopics") : t("account.signIn")}
-              transition={{ layout: languageLayoutTransition }}
             >
               {authenticated && profile?.avatar_url ? (
                 <img className="account-toolbar-avatar" src={profile.avatar_url} alt="" />
@@ -120,10 +109,10 @@ export default function AccountHub({ authDialogRequest, isLanguageSwitching, onC
                 <FontAwesomeIcon icon={faUser} />
               )}
               <span>{authenticated ? profile?.display_name || t("account.myTopics") : t("account.guestMode")}</span>
-            </motion.button>
+            </button>
           </>
         )}
-      </motion.nav>
+      </nav>
 
       <Suspense fallback={<PanelLoadingFallback alignEnd={openPanel === "topics" || openPanel === "admin"} onClose={closePanel} />}>
         <AnimatePresence>

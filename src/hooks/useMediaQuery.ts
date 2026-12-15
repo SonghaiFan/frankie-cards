@@ -8,14 +8,27 @@ export const LIBRARY_DESKTOP_QUERY =
 export const COMPACT_LANDSCAPE_QUERY =
   "(orientation: landscape) and (max-height: 37.5rem) and (max-width: 63.9375rem)";
 
+export const HOVER_FINE_QUERY = "(hover: hover) and (pointer: fine)";
+
+const mediaQueryCache = new Map<string, MediaQueryList>();
+
+const getMediaQueryList = (query: string): MediaQueryList => {
+  let mediaQuery = mediaQueryCache.get(query);
+  if (!mediaQuery) {
+    mediaQuery = window.matchMedia(query);
+    mediaQueryCache.set(query, mediaQuery);
+  }
+  return mediaQuery;
+};
+
 export const useMediaQuery = (query: string) => {
   const subscribe = useCallback((onStoreChange: () => void) => {
-    const mediaQuery = window.matchMedia(query);
+    const mediaQuery = getMediaQueryList(query);
     mediaQuery.addEventListener("change", onStoreChange);
     return () => mediaQuery.removeEventListener("change", onStoreChange);
   }, [query]);
 
-  const getSnapshot = useCallback(() => window.matchMedia(query).matches, [query]);
+  const getSnapshot = useCallback(() => getMediaQueryList(query).matches, [query]);
   const getServerSnapshot = useCallback(() => false, []);
 
   return useSyncExternalStore(subscribe, getSnapshot, getServerSnapshot);

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { AnimatePresence, LayoutGroup, motion, MotionConfig, type Variants } from "motion/react";
 import { useTranslation } from "react-i18next";
 import "./App.css";
@@ -8,12 +8,20 @@ import QuickGameLibrary from "./components/GameLibrary";
 import GameController from "./components/GameController";
 import MinimumScreenSize from "./components/MinimumScreenSize";
 import { useScreenSize } from "./hooks/useScreenSize";
-import { clearAvailableTopicsCache, listBuiltInTopics, listCommunityTopics } from "./data/topics/catalog";
+import {
+  clearAvailableTopicsCache,
+  getCachedBuiltInTopics,
+  getCachedCommunityTopics,
+  listBuiltInTopics,
+  listCommunityTopics,
+  prefetchBuiltInTopics,
+} from "./data/topics/catalog";
 import { toTopicLanguage } from "./types/Topic";
 import AccountHub from "./components/account/AccountHub";
 import AppStatusScreen from "./components/AppStatusScreen";
 import { useAuth } from "./auth/AuthProvider";
 import { PackLikesProvider } from "./social/PackLikesProvider";
+import { remapSelectedGames } from "./utils/sessionLocalization";
 
 type TopicLoadStatus = "loading" | "ready" | "error";
 type AuthEntryMode = "signIn" | "signUp";
@@ -57,6 +65,7 @@ function App() {
   const [loadStatus, setLoadStatus] = useState<TopicLoadStatus>("loading");
   const [loadAttempt, setLoadAttempt] = useState(0);
   const [isLanguageSwitching, setIsLanguageSwitching] = useState(false);
+  const languageSwitchSeqRef = useRef(0);
   const { height: viewportHeight, isMinimumSizeMet, width: viewportWidth } = useScreenSize();
 
   useEffect(() => {
@@ -69,7 +78,20 @@ function App() {
         if (!cancelled) {
           setGames(topics.games);
           setCommunityGames(topics.communityGames);
+          setSelectedGames((prev) => remapSelectedGames(prev, [...topics.games, ...topics.communityGames]));
           setLoadStatus("ready");
+
+          // Warm the alternate built-in catalog while idle so EN <-> ZH swaps
+          // happen in-place without waiting on network fetches.
+          const alternateLanguage = toTopicLanguage(language === "zh" ? "en" : "zh");
+          const idleWindow = window as Window & {
+            requestIdleCallback?: (callback: () => void, options?: { timeout: number }) => number;
+          };
+          if (typeof idleWindow.requestIdleCallback === "function") {
+            idleWindow.requestIdleCallback(() => prefetchBuiltInTopics(alternateLanguage), { timeout: 1500 });
+          } else {
+            window.setTimeout(() => prefetchBuiltInTopics(alternateLanguage), 600);
+          }
         }
       })
       .catch((error) => {
@@ -86,23 +108,71 @@ function App() {
 
   const handleChangeLanguage = useCallback(async (language: AppLanguage) => {
     const currentLanguage: AppLanguage = i18n.resolvedLanguage?.startsWith("zh") ? "zh" : "en";
-    if (language === currentLanguage || isLanguageSwitching) return;
+    if (language === currentLanguage) return;
+
+    const seq = ++languageSwitchSeqRef.current;
+    const topicLanguage = toTopicLanguage(language);
+
+    // Switch interface copy immediately (both locales are bundled in memory).
+    const i18nPromise = i18n.changeLanguage(language);
+
+    const cachedBuiltIn = getCachedBuiltInTopics(topicLanguage);
+    const cachedCommunity = getCachedCommunityTopics(topicLanguage);
+
+    if (cachedBuiltIn) {
+      const nextGames = cachedBuiltIn.map((topic) => topic.game);
+      const nextCommunity = cachedCommunity ? cachedCommunity.map((topic) => topic.game) : null;
+      await i18nPromise;
+      if (languageSwitchSeqRef.current !== seq) return;
+
+      setGames(nextGames);
+      if (nextCommunity !== null) {
+        setCommunityGames(nextCommunity);
+        setSelectedGames((prev) => remapSelectedGames(prev, [...nextGames, ...nextCommunity]));
+      } else {
+        setSelectedGames((prev) => remapSelectedGames(prev, nextGames));
+        void listCommunityTopics({ language: topicLanguage }).then((communityTopics) => {
+          if (languageSwitchSeqRef.current !== seq) return;
+          const loadedCommunity = communityTopics.map((topic) => topic.game);
+          setCommunityGames(loadedCommunity);
+          setSelectedGames((prev) => remapSelectedGames(prev, [...nextGames, ...loadedCommunity]));
+        });
+      }
+      setLoadStatus("ready");
+      return;
+    }
 
     setIsLanguageSwitching(true);
     try {
-      const topics = await loadTopicsForLanguage(language);
-      await i18n.changeLanguage(language);
-      setGames(topics.games);
-      setCommunityGames(topics.communityGames);
-      setSelectedGames([]);
-      setIsSessionActive(false);
+      await i18nPromise;
+      const builtInTopics = await listBuiltInTopics({ language: topicLanguage });
+      if (languageSwitchSeqRef.current !== seq) return;
+
+      const nextGames = builtInTopics.map((topic) => topic.game);
+      setGames(nextGames);
+      setSelectedGames((prev) => remapSelectedGames(prev, nextGames));
       setLoadStatus("ready");
+
+      if (cachedCommunity !== null) {
+        const nextCommunity = cachedCommunity.map((topic) => topic.game);
+        setCommunityGames(nextCommunity);
+        setSelectedGames((prev) => remapSelectedGames(prev, [...nextGames, ...nextCommunity]));
+      } else {
+        void listCommunityTopics({ language: topicLanguage }).then((communityTopics) => {
+          if (languageSwitchSeqRef.current !== seq) return;
+          const loadedCommunity = communityTopics.map((topic) => topic.game);
+          setCommunityGames(loadedCommunity);
+          setSelectedGames((prev) => remapSelectedGames(prev, [...nextGames, ...loadedCommunity]));
+        });
+      }
     } catch (error) {
       console.error("Failed to switch language:", error);
     } finally {
-      setIsLanguageSwitching(false);
+      if (languageSwitchSeqRef.current === seq) {
+        setIsLanguageSwitching(false);
+      }
     }
-  }, [i18n, isLanguageSwitching]);
+  }, [i18n]);
 
   // View Mode: 'customize' or 'quick'
   const [viewMode, setViewMode] = useState<"customize" | "quick">("quick");
@@ -179,6 +249,7 @@ function App() {
   };
 
   const handleTopicsChanged = () => {
+    clearAvailableTopicsCache();
     setLoadAttempt((attempt) => attempt + 1);
   };
 

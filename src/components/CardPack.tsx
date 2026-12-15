@@ -1,11 +1,13 @@
-import React, { useEffect, useState } from "react";
+import React, { memo } from "react";
 import { motion, AnimatePresence } from "motion/react";
 import { ConversationGame } from "../types/ConversationGame";
 import Card from "./Card";
 import PackLikeButton from "./PackLikeButton";
 import { useTranslation } from "react-i18next";
+import { HOVER_FINE_QUERY, useMediaQuery } from "../hooks/useMediaQuery";
 
 interface CardPackProps {
+  allowMinimalClick?: boolean;
   children?: React.ReactNode;
   game: ConversationGame;
   index: number;
@@ -33,6 +35,7 @@ const sizeClasses = {
 };
 
 const CardPack: React.FC<CardPackProps> = ({
+  allowMinimalClick = false,
   children,
   game,
   index,
@@ -52,17 +55,7 @@ const CardPack: React.FC<CardPackProps> = ({
   className = "cursor-pointer relative",
 }) => {
   const { t } = useTranslation();
-  const [canHover, setCanHover] = useState(false);
-
-  useEffect(() => {
-    const hoverQuery = window.matchMedia("(hover: hover) and (pointer: fine)");
-    const updateHoverSupport = () => setCanHover(hoverQuery.matches);
-
-    updateHoverSupport();
-    hoverQuery.addEventListener("change", updateHoverSupport);
-
-    return () => hoverQuery.removeEventListener("change", updateHoverSupport);
-  }, []);
+  const canHover = useMediaQuery(HOVER_FINE_QUERY);
 
   if (minimal) isSelected = false;
 
@@ -86,7 +79,7 @@ const CardPack: React.FC<CardPackProps> = ({
       onHoverStart={canHover && !disableInteractionMotion ? onHoverStart : undefined}
       onHoverEnd={canHover && !disableInteractionMotion ? onHoverEnd : undefined}
       onClick={
-        minimal
+        minimal && !allowMinimalClick
           ? undefined
           : () => onToggle(game)
       }
@@ -249,4 +242,4 @@ const CardPack: React.FC<CardPackProps> = ({
   );
 };
 
-export default CardPack;
+export default memo(CardPack);

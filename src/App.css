@@ -294,6 +294,7 @@ body {
 .theme-color-blur-background {
   background: var(--material-canvas, #fbfbf7);
   isolation: isolate;
+  contain: strict;
 }
 
 .theme-color-blur-mesh {
@@ -321,7 +322,7 @@ body {
 .theme-color-blur-field {
   position: absolute;
   inset: 0;
-  filter: blur(clamp(46px, 5vw, 82px)) saturate(1.04);
+  filter: blur(clamp(28px, 3.2vw, 48px)) saturate(1.04);
   backface-visibility: hidden;
   will-change: transform;
 }
@@ -5161,6 +5162,10 @@ body {
 
   /* The iPhone layout reserves a clear, readable centre between the two figures. */
   .game-library-copy {
+    display: flex;
+    height: 100%;
+    align-items: center;
+    justify-content: center;
     padding-top: max(1.5rem, var(--app-safe-area-top));
     padding-bottom: max(1.5rem, var(--app-safe-area-bottom));
   }
@@ -5171,7 +5176,10 @@ body {
     min-height: 0;
   }
 
-  .game-library-copy:has(.game-intro-panel),
+  .game-library-panel-slot {
+    width: 100%;
+  }
+
   .game-library-panel-slot:has(.game-intro-panel) {
     height: 100%;
   }

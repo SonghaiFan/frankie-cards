@@ -1,5 +1,5 @@
 import { motion, AnimatePresence } from "motion/react";
-import { useState, useEffect } from "react";
+import { useState, useEffect, useMemo } from "react";
 import { useTranslation } from "react-i18next";
 import AppBackButton from "./AppBackButton";
 import { ConversationGame } from "../types/ConversationGame";
@@ -53,13 +53,15 @@ const GameLibrary: React.FC<GameLibraryProps> = ({ games, communityGames, select
   ];
 
   // Filter games based on selected type and group, considering unlock status
-  const filteredGames = visibleGames.filter((game) => {
-    const typeMatch = !selectedType || game.app.type === selectedType;
-    const groupMatch =
-      !selectedGroup || game.app.playerGroup.includes(selectedGroup);
-    const premiumAllowed = game.app.type !== "premium" || isUnlocked;
-    return typeMatch && groupMatch && premiumAllowed;
-  });
+  const filteredGames = useMemo(() => (
+    visibleGames.filter((game) => {
+      const typeMatch = !selectedType || game.app.type === selectedType;
+      const groupMatch =
+        !selectedGroup || game.app.playerGroup.includes(selectedGroup);
+      const premiumAllowed = game.app.type !== "premium" || isUnlocked;
+      return typeMatch && groupMatch && premiumAllowed;
+    })
+  ), [visibleGames, selectedType, selectedGroup, isUnlocked]);
 
   // Reset selected index when filters change
   useEffect(() => {

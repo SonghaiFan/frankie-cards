@@ -44,16 +44,27 @@ const loadJson = async (url: string): Promise<unknown> => {
 export class BuiltInTopicRepository implements ReadableTopicRepository {
   readonly source = "built-in" as const;
   private readonly cache = new Map<TopicLanguage, Promise<TopicRecord[]>>();
+  private readonly resolvedCache = new Map<TopicLanguage, TopicRecord[]>();
+
+  getCached(language: TopicLanguage = "en"): TopicRecord[] | null {
+    return this.resolvedCache.get(language) ?? null;
+  }
 
   list(options: TopicListOptions = {}): Promise<TopicRecord[]> {
     const language = options.language ?? "en";
     const cached = this.cache.get(language);
     if (cached) return cached;
 
-    const request = this.loadLanguage(language).catch((error) => {
-      this.cache.delete(language);
-      throw error;
-    });
+    const request = this.loadLanguage(language)
+      .then((topics) => {
+        this.resolvedCache.set(language, topics);
+        return topics;
+      })
+      .catch((error) => {
+        this.cache.delete(language);
+        this.resolvedCache.delete(language);
+        throw error;
+      });
     this.cache.set(language, request);
     return request;
   }
@@ -64,8 +75,13 @@ export class BuiltInTopicRepository implements ReadableTopicRepository {
   }
 
   clearCache(language?: TopicLanguage): void {
-    if (language) this.cache.delete(language);
-    else this.cache.clear();
+    if (language) {
+      this.cache.delete(language);
+      this.resolvedCache.delete(language);
+    } else {
+      this.cache.clear();
+      this.resolvedCache.clear();
+    }
   }
 
   private async loadLanguage(language: TopicLanguage): Promise<TopicRecord[]> {

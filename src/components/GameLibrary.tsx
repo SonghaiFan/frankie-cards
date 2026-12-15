@@ -1,4 +1,4 @@
-import React, { memo, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import React, { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { AnimatePresence, animate, motion, useMotionValue, useReducedMotion } from "motion/react";
 import { ConversationGame } from "../types/ConversationGame";
 import CardPack from "./CardPack";
@@ -13,6 +13,14 @@ import {
   LIBRARY_DESKTOP_QUERY,
   useMediaQuery,
 } from "../hooks/useMediaQuery";
+import {
+  clamp,
+  getLibraryTrackHeight,
+  getWheelCardTransform,
+  resolveFocusedItemIndex,
+  resolveScrubReleaseIndex,
+  scrubProgressToItemPosition,
+} from "../utils/libraryScroll";
 
 
 interface QuickGameLibraryProps {
@@ -31,6 +39,7 @@ interface PullGesture {
 
 const PULL_ACTION_THRESHOLD = 72;
 const MAX_PULL_DISTANCE = 112;
+const NOOP = () => {};
 
 const createCompanionColor = (color?: string) => {
   if (!color) return undefined;
@@ -61,82 +70,114 @@ const createThemeMeshPalette = (colors: string[]) => {
 
 const panelVariants = {
   enter: (direction: number) => ({
-    y: direction > 0 ? 50 : -50,
+    y: direction > 0 ? 22 : -22,
     opacity: 0,
+    pointerEvents: "none" as const,
   }),
   center: {
     y: 0,
     opacity: 1,
+    pointerEvents: "auto" as const,
   },
   exit: (direction: number) => ({
-    y: direction > 0 ? -50 : 50,
+    y: direction > 0 ? -18 : 18,
     opacity: 0,
+    pointerEvents: "none" as const,
   }),
 };
 
 const deceleratingEase = [0.16, 1, 0.3, 1] as const;
 
 interface MobilePackProgressProps {
-  activeIndex: number;
+  activeItemIndex: number;
   games: ConversationGame[];
   label: string;
   onScrubProgress: (progress: number) => void;
   onScrubEnd: () => void;
   onScrubStart: () => void;
-  onSelectIndex: (index: number) => void;
+  onSelectItemIndex: (itemIndex: number) => void;
   uiColor: string;
 }
 
 const MobilePackProgress = memo(function MobilePackProgress({
-  activeIndex,
+  activeItemIndex,
   games,
   label,
   onScrubProgress,
   onScrubEnd,
   onScrubStart,
-  onSelectIndex,
+  onSelectItemIndex,
   uiColor,
 }: MobilePackProgressProps) {
   const activePointerRef = useRef<number | null>(null);
   const trackRef = useRef<HTMLDivElement>(null);
+  const trackBoundsRef = useRef<{ end: number; start: number } | null>(null);
 
-  const scrubFromPointerPosition = useCallback((clientY: number) => {
+  const measureTrackBounds = useCallback(() => {
     const track = trackRef.current;
     const firstSlot = track?.firstElementChild as HTMLElement | null;
     const lastSlot = track?.lastElementChild as HTMLElement | null;
-    if (!track || !firstSlot || !lastSlot || games.length === 0) return;
+    if (!track || !firstSlot || !lastSlot) {
+      trackBoundsRef.current = null;
+      return null;
+    }
 
     const firstRect = firstSlot.getBoundingClientRect();
     const lastRect = lastSlot.getBoundingClientRect();
-    const start = firstRect.top + firstRect.height / 2;
-    const end = lastRect.top + lastRect.height / 2;
-    const progress = end === start ? 0 : Math.max(0, Math.min(1, (clientY - start) / (end - start)));
+    const bounds = {
+      start: firstRect.top + firstRect.height / 2,
+      end: lastRect.top + lastRect.height / 2,
+    };
+    trackBoundsRef.current = bounds;
+    return bounds;
+  }, []);
+
+  const scrubFromPointerPosition = useCallback((clientY: number) => {
+    if (games.length === 0) return;
+    const bounds = trackBoundsRef.current ?? measureTrackBounds();
+    if (!bounds) return;
+
+    const progress = bounds.end === bounds.start
+      ? 0
+      : clamp((clientY - bounds.start) / (bounds.end - bounds.start), 0, 1);
     onScrubProgress(progress);
-  }, [games.length, onScrubProgress]);
+  }, [games.length, measureTrackBounds, onScrubProgress]);
+
+  const clampedActiveIndex = clamp(activeItemIndex, 0, games.length);
 
   return (
     <div
       aria-label={label}
       aria-orientation="vertical"
       aria-valuemax={games.length}
-      aria-valuemin={1}
-      aria-valuenow={activeIndex + 1}
+      aria-valuemin={0}
+      aria-valuenow={clampedActiveIndex}
       className="absolute left-0 top-1/2 z-40 -translate-y-1/2 cursor-ns-resize touch-none px-3 py-4 outline-none focus-visible:rounded-full"
       data-mobile-pack-progress
       onKeyDown={(event) => {
-        if (event.key !== "ArrowUp" && event.key !== "ArrowDown") return;
+        if (event.key !== "ArrowUp" && event.key !== "ArrowDown" && event.key !== "Home" && event.key !== "End") return;
         event.preventDefault();
+        if (event.key === "Home") {
+          onSelectItemIndex(0);
+          return;
+        }
+        if (event.key === "End") {
+          onSelectItemIndex(games.length);
+          return;
+        }
         const offset = event.key === "ArrowUp" ? -1 : 1;
-        onSelectIndex(Math.max(0, Math.min(games.length - 1, activeIndex + offset)));
+        onSelectItemIndex(clamp(clampedActiveIndex + offset, 0, games.length));
       }}
       onLostPointerCapture={(event) => {
         if (activePointerRef.current !== event.pointerId) return;
         activePointerRef.current = null;
+        trackBoundsRef.current = null;
         onScrubEnd();
       }}
       onPointerCancel={(event) => {
         if (activePointerRef.current !== event.pointerId) return;
         activePointerRef.current = null;
+        trackBoundsRef.current = null;
         onScrubEnd();
       }}
       onPointerDown={(event) => {
@@ -144,6 +185,7 @@ const MobilePackProgress = memo(function MobilePackProgress({
         activePointerRef.current = event.pointerId;
         event.currentTarget.setPointerCapture(event.pointerId);
         event.currentTarget.focus({ preventScroll: true });
+        measureTrackBounds();
         onScrubStart();
         scrubFromPointerPosition(event.clientY);
       }}
@@ -154,7 +196,10 @@ const MobilePackProgress = memo(function MobilePackProgress({
       onPointerUp={(event) => {
         if (activePointerRef.current !== event.pointerId) return;
         activePointerRef.current = null;
-        event.currentTarget.releasePointerCapture(event.pointerId);
+        trackBoundsRef.current = null;
+        if (event.currentTarget.hasPointerCapture(event.pointerId)) {
+          event.currentTarget.releasePointerCapture(event.pointerId);
+        }
         onScrubEnd();
       }}
       role="slider"
@@ -162,13 +207,22 @@ const MobilePackProgress = memo(function MobilePackProgress({
       tabIndex={0}
     >
       <div ref={trackRef} aria-hidden="true" className="flex flex-col items-center gap-1">
+        {/* Top stop represents index 0: the landing page ("聊会儿么" / "Have a Talk") */}
+        <span key="intro-stop" className="flex h-2.5 w-2.5 items-center justify-center mb-0.5">
+          <span
+            className={`h-1.5 w-1.5 transform-gpu rounded-full border border-current transition-[transform,opacity,background-color] duration-150 motion-reduce:transition-none ${
+              clampedActiveIndex === 0 ? "scale-[1.45] bg-current opacity-100" : "scale-100 bg-transparent opacity-45"
+            }`}
+          />
+        </span>
         {games.map((game, index) => {
-          const isActive = index === activeIndex;
+          const itemIndex = index + 1;
+          const isActive = itemIndex === clampedActiveIndex;
 
           return (
             <span key={game.testID} className="flex h-2 w-2 items-center justify-center">
               <span
-                className={`h-1 w-1 transform-gpu rounded-full bg-current transition-[transform,opacity] duration-200 motion-reduce:transition-none ${
+                className={`h-1 w-1 transform-gpu rounded-full bg-current transition-[transform,opacity] duration-150 motion-reduce:transition-none ${
                   isActive ? "scale-[2] opacity-100" : "scale-100 opacity-30"
                 }`}
               />
@@ -198,7 +252,7 @@ const ThemeColorBlurLayer = memo(function ThemeColorBlurLayer({
       aria-hidden="true"
       initial={reducedMotion || skipInitialAnimation ? false : { opacity: 0 }}
       animate={{ opacity: isActive ? 1 : 0 }}
-      transition={{ duration: reducedMotion ? 0 : 1.15, ease: "easeInOut" }}
+      transition={{ duration: reducedMotion ? 0 : 0.72, ease: "easeOut" }}
       className="theme-color-blur-background pointer-events-none absolute inset-0 z-0 overflow-hidden"
       style={{
         "--theme-mesh-1": palette[0],
@@ -247,20 +301,27 @@ const ThemeColorBlurBackground = memo(function ThemeColorBlurBackground({
       return;
     }
 
-    setLayers((currentLayers) => {
-      const activeLayer = currentLayers[currentLayers.length - 1];
-      if (activeLayer.gameId === gameId && activeLayer.palette.join("|") === paletteKey) {
-        return currentLayers;
-      }
+    let removalTimer: number | null = null;
+    // Coalesce rapid pack changes during fast scrolling so we don't churn
+    // overlapping full-screen blurred layers on every passed item.
+    const commitTimer = window.setTimeout(() => {
+      setLayers((currentLayers) => {
+        const activeLayer = currentLayers[currentLayers.length - 1];
+        if (activeLayer.gameId === gameId && activeLayer.palette.join("|") === paletteKey) {
+          return currentLayers;
+        }
+        return [activeLayer, { gameId, palette: stablePalette }];
+      });
 
-      return [activeLayer, { gameId, palette: stablePalette }];
-    });
+      removalTimer = window.setTimeout(() => {
+        setLayers((currentLayers) => currentLayers.slice(-1));
+      }, 780);
+    }, 60);
 
-    const removalTimer = window.setTimeout(() => {
-      setLayers((currentLayers) => currentLayers.slice(-1));
-    }, 1200);
-
-    return () => window.clearTimeout(removalTimer);
+    return () => {
+      window.clearTimeout(commitTimer);
+      if (removalTimer !== null) window.clearTimeout(removalTimer);
+    };
   }, [gameId, paletteKey, reducedMotion, stablePalette]);
 
   return (
@@ -284,11 +345,10 @@ interface CardWheelProps {
   cardWidth: number;
   containerRef: React.RefObject<HTMLDivElement>;
   focusedGameId: string;
-  initialOffset: number;
   isLaunching: boolean;
   itemHeight: number;
   maxAngle: number;
-  onStartGame: (game: ConversationGame) => void;
+  onSelectCard: (game: ConversationGame, index: number) => void;
   radius: number;
   reducedMotion: boolean | null;
   wheelWidth?: number;
@@ -301,19 +361,22 @@ const CardWheel = memo(function CardWheel({
   cardWidth,
   containerRef,
   focusedGameId,
-  initialOffset,
   isLaunching,
   itemHeight,
   maxAngle,
-  onStartGame,
+  onSelectCard,
   radius,
   reducedMotion,
   wheelWidth,
   visibleRange,
 }: CardWheelProps) {
-  const [scrollTop, setScrollTop] = useState(0);
   const [isEntranceVisible, setIsEntranceVisible] = useState(Boolean(reducedMotion));
   const [hasCompletedEntrance, setHasCompletedEntrance] = useState(Boolean(reducedMotion));
+  const itemNodeMapRef = useRef<Map<number, HTMLDivElement>>(new Map());
+  const cardSizeStyle = useMemo<React.CSSProperties>(
+    () => ({ width: `${cardWidth}px`, height: `${cardHeight}px` }),
+    [cardHeight, cardWidth],
+  );
 
   useEffect(() => {
     if (reducedMotion) {
@@ -330,30 +393,98 @@ const CardWheel = memo(function CardWheel({
     };
   }, [reducedMotion]);
 
+  const focusedItemIndex = useMemo(() => {
+    const found = allItems.findIndex((game) => game.testID === focusedGameId);
+    return found >= 0 ? found : 0;
+  }, [allItems, focusedGameId]);
+
+  const [windowCenterIndex, setWindowCenterIndex] = useState(focusedItemIndex);
+  const windowCenterRef = useRef(focusedItemIndex);
+  windowCenterRef.current = windowCenterIndex;
+
+  const renderWindow = useMemo(() => {
+    const buffer = Math.ceil(visibleRange) + 4;
+    const start = Math.max(0, windowCenterIndex - buffer);
+    const end = Math.min(allItems.length - 1, windowCenterIndex + buffer);
+    const items: Array<{ game: ConversationGame; index: number }> = [];
+    for (let i = start; i <= end; i += 1) {
+      items.push({ game: allItems[i], index: i });
+    }
+    return items;
+  }, [allItems, visibleRange, windowCenterIndex]);
+
+  const applyWheelTransforms = useCallback((scrollTop: number) => {
+    const scrollCenter = clamp(Math.round(scrollTop / itemHeight), 0, Math.max(0, allItems.length - 1));
+    if (Math.abs(scrollCenter - windowCenterRef.current) >= 2) {
+      windowCenterRef.current = scrollCenter;
+      setWindowCenterIndex(scrollCenter);
+    }
+
+    itemNodeMapRef.current.forEach((node, index) => {
+      const { angleDeg, arcY, opacity, relativePos, scale, translateX, zIndex } =
+        getWheelCardTransform({
+          itemHeight,
+          itemIndex: index,
+          maxAngle,
+          radius,
+          scrollTop,
+          wheelWidth,
+        });
+
+      const isVisible = Math.abs(relativePos) <= visibleRange;
+      if (!isVisible) {
+        if (node.style.visibility !== "hidden") {
+          node.style.visibility = "hidden";
+          node.style.pointerEvents = "none";
+          node.style.opacity = "0";
+        }
+        return;
+      }
+
+      if (node.style.visibility !== "visible") {
+        node.style.visibility = "visible";
+        node.style.pointerEvents = "auto";
+      }
+      node.style.transform = `translate3d(${translateX.toFixed(2)}px, ${arcY.toFixed(2)}px, 0) rotateZ(${angleDeg.toFixed(2)}deg) scale(${scale.toFixed(4)})`;
+      node.style.opacity = opacity.toFixed(3);
+      node.style.zIndex = String(zIndex);
+    });
+  }, [allItems.length, itemHeight, maxAngle, radius, visibleRange, wheelWidth]);
+
+  // Apply transforms synchronously after renderWindow updates so newly mounted
+  // cards never flash at (0, 0) for a frame.
+  useLayoutEffect(() => {
+    const container = containerRef.current;
+    applyWheelTransforms(container?.scrollTop ?? 0);
+  }, [applyWheelTransforms, containerRef, renderWindow]);
+
+  // Drive all per-frame wheel transforms directly on the DOM in rAF with ZERO
+  // React re-renders during scroll.
   useEffect(() => {
     const container = containerRef.current;
     if (!container) return;
 
     let frame: number | null = null;
-    const updateScrollPosition = () => {
+    const flush = () => {
       frame = null;
-      setScrollTop(container.scrollTop);
+      applyWheelTransforms(container.scrollTop);
     };
     const handleScroll = () => {
-      if (frame === null) frame = window.requestAnimationFrame(updateScrollPosition);
+      if (frame === null) frame = window.requestAnimationFrame(flush);
     };
 
-    updateScrollPosition();
+    flush();
     container.addEventListener("scroll", handleScroll, { passive: true });
-
     return () => {
       container.removeEventListener("scroll", handleScroll);
       if (frame !== null) window.cancelAnimationFrame(frame);
     };
-  }, [containerRef]);
+  }, [applyWheelTransforms, containerRef]);
 
-  const viewportCenter = (containerRef.current?.clientHeight || window.innerHeight) / 2;
-  const focusedItemIndex = allItems.findIndex((game) => game.testID === focusedGameId);
+  const handleToggleCard = useCallback((game: ConversationGame) => {
+    const index = allItems.findIndex((item) => item.testID === game.testID);
+    if (index >= 0) onSelectCard(game, index);
+  }, [allItems, onSelectCard]);
 
   return (
     <motion.div
@@ -367,32 +498,23 @@ const CardWheel = memo(function CardWheel({
       style={wheelWidth ? { width: `${wheelWidth}px` } : undefined}
     >
       <div className="relative w-full h-full">
-        {allItems.map((game, index) => {
-          const itemY = index * itemHeight + (itemHeight / 2) + initialOffset;
-          const dist = itemY - (scrollTop + viewportCenter);
-          const relativePos = dist / (wheelWidth ? 360 : 600);
-
-          if (Math.abs(relativePos) > visibleRange) return null;
-
-          const angleDeg = relativePos * maxAngle;
-          const angleRad = (angleDeg * Math.PI) / 180;
-          const translateX = (Math.cos(angleRad) * radius) - radius + (wheelWidth ? 0 : 50);
-          const arcY = Math.sin(angleRad) * radius;
-          const scale = Math.max(0, 1 - Math.abs(relativePos) * 0.4);
-          const opacity = Math.max(0, 1 - Math.abs(relativePos) * 0.6);
+        {renderWindow.map(({ game, index }) => {
           const isPlaceholder = game.testID === "intro-card" || game.testID === "end-card";
-          const distanceFromFocus = Math.abs(index - Math.max(0, focusedItemIndex));
+          const distanceFromFocus = Math.abs(index - focusedItemIndex);
           const entranceRotation = index <= focusedItemIndex ? -2.4 : 2.4;
 
           return (
             <div
               key={game.testID}
-              className="library-card-wheel-item absolute left-4 top-1/2 w-full flex transform-gpu justify-center pointer-events-auto will-change-transform"
+              ref={(node) => {
+                if (node) itemNodeMapRef.current.set(index, node);
+                else itemNodeMapRef.current.delete(index);
+              }}
+              className="library-card-wheel-item absolute left-4 top-1/2 w-full flex transform-gpu justify-center will-change-transform"
               style={{
                 marginTop: `${cardHeight / -2}px`,
-                transform: `translateY(${arcY}px) translateX(${translateX}px) rotateZ(${angleDeg}deg) scale(${scale})`,
-                opacity,
-                zIndex: Math.round(100 - Math.abs(relativePos) * 100),
+                visibility: "hidden",
+                pointerEvents: "none",
               }}
             >
               <motion.div
@@ -414,16 +536,17 @@ const CardWheel = memo(function CardWheel({
                 style={{ transformOrigin: "50% 58%" }}
               >
                 <CardPack
+                  allowMinimalClick={true}
                   game={game}
                   index={index}
                   isSelected={focusedGameId === game.testID}
                   isHovered={false}
-                  onToggle={() => onStartGame(game)}
-                  onHoverStart={() => {}}
-                  onHoverEnd={() => {}}
+                  onToggle={handleToggleCard}
+                  onHoverStart={NOOP}
+                  onHoverEnd={NOOP}
                   minimal={isPlaceholder}
                   disableEntranceAnimation={true}
-                  style={{ width: `${cardWidth}px`, height: `${cardHeight}px` }}
+                  style={cardSizeStyle}
                   className="relative cursor-pointer group shadow-2xl rounded-3xl"
                 />
               </motion.div>
@@ -443,7 +566,7 @@ const QuickGameLibrary: React.FC<QuickGameLibraryProps> = ({
   onSwitchToCustom,
 }) => {
   const reducedMotion = useReducedMotion();
-  const [focusedGameId, setFocusedGameId] = useState<string>(games[0]?.testID || "");
+  const [focusedGameId, setFocusedGameId] = useState<string>("intro-card");
   const [direction, setDirection] = useState(1); // 1 = down/next, -1 = up/prev
   const [isLaunching, setIsLaunching] = useState(false);
   const [isPackScrubbing, setIsPackScrubbing] = useState(false);
@@ -451,11 +574,14 @@ const QuickGameLibrary: React.FC<QuickGameLibraryProps> = ({
   const launchFrameRef = useRef<number | null>(null);
   const pendingGameRef = useRef<ConversationGame | null>(null);
   const lastIndexRef = useRef(0);
+  const programmaticScrollRef = useRef<{
+    cancel: () => void;
+    targetIndex: number;
+  } | null>(null);
   const libraryScrollProgress = useMotionValue(0);
   const pullRotation = useMotionValue(0);
   const pullGestureRef = useRef<PullGesture | null>(null);
   const pullReleaseAnimationRef = useRef<ReturnType<typeof animate> | null>(null);
-  const scrubSnapTimerRef = useRef<number | null>(null);
   const notifyContourLayout = useCallback(() => {
     document.dispatchEvent(new Event("frankcards:figure-layout"));
   }, []);
@@ -522,11 +648,110 @@ const QuickGameLibrary: React.FC<QuickGameLibraryProps> = ({
     [endGame, filteredGames, introGame],
   );
 
-  // Dynamic calculations
-  const INITIAL_OFFSET = viewportHeight / 2 - ITEM_HEIGHT / 2;
-  const TOTAL_HEIGHT = allItems.length * ITEM_HEIGHT + viewportHeight;
+  // Keep a ref to latest allItems so scroll listeners never tear down on language change
+  const allItemsRef = useRef(allItems);
+  allItemsRef.current = allItems;
 
-  // Scroll Handler
+  const TOTAL_HEIGHT = getLibraryTrackHeight(allItems.length, ITEM_HEIGHT, viewportHeight);
+
+  const commitFocusedIndex = useCallback((nextIndex: number) => {
+    const items = allItemsRef.current;
+    const safeIndex = clamp(nextIndex, 0, Math.max(0, items.length - 1));
+    if (safeIndex !== lastIndexRef.current) {
+      setDirection(safeIndex > lastIndexRef.current ? 1 : -1);
+      lastIndexRef.current = safeIndex;
+    }
+    const game = items[safeIndex];
+    if (game) {
+      setFocusedGameId((currentId) => (currentId === game.testID ? currentId : game.testID));
+    }
+  }, []);
+
+  /**
+   * Smooth, conflict-free programmatic scroll to any item index (including 0,
+   * the "聊会儿么" landing page). Temporarily suspends CSS scroll-snap during
+   * animation and immediately yields to any user touch/wheel input.
+   */
+  const scrollToIndex = useCallback((targetIndex: number, options?: { animated?: boolean }) => {
+    const container = containerRef.current;
+    const items = allItemsRef.current;
+    if (!container || items.length === 0) return;
+
+    programmaticScrollRef.current?.cancel();
+
+    const safeIndex = clamp(targetIndex, 0, items.length - 1);
+    const targetTop = safeIndex * ITEM_HEIGHT;
+    const startTop = container.scrollTop;
+    const distance = targetTop - startTop;
+    const shouldAnimate = (options?.animated ?? true) && !reducedMotion && Math.abs(distance) > 1;
+
+    commitFocusedIndex(safeIndex);
+
+    if (!shouldAnimate) {
+      container.style.scrollSnapType = "";
+      container.scrollTop = targetTop;
+      libraryScrollProgress.set(safeIndex);
+      return;
+    }
+
+    let frameId: number | null = null;
+    let active = true;
+    const startTime = performance.now();
+    const duration = clamp(Math.abs(distance) * 0.16, 220, 560);
+
+    container.style.scrollSnapType = "none";
+
+    const cleanup = () => {
+      if (!active) return;
+      active = false;
+      if (frameId !== null) {
+        window.cancelAnimationFrame(frameId);
+        frameId = null;
+      }
+      container.removeEventListener("wheel", handleUserInterrupt);
+      container.removeEventListener("touchstart", handleUserInterrupt);
+      if (programmaticScrollRef.current?.cancel === cleanup) {
+        programmaticScrollRef.current = null;
+      }
+      container.style.scrollSnapType = "";
+    };
+
+    const handleUserInterrupt = () => {
+      cleanup();
+    };
+
+    container.addEventListener("wheel", handleUserInterrupt, { passive: true });
+    container.addEventListener("touchstart", handleUserInterrupt, { passive: true });
+
+    programmaticScrollRef.current = {
+      cancel: cleanup,
+      targetIndex: safeIndex,
+    };
+
+    const step = (now: number) => {
+      if (!active) return;
+      const elapsed = now - startTime;
+      const progress = clamp(elapsed / duration, 0, 1);
+      // Cubic ease-out for silky deceleration
+      const eased = 1 - Math.pow(1 - progress, 3);
+      const nextTop = startTop + distance * eased;
+
+      container.scrollTop = nextTop;
+      libraryScrollProgress.set(Math.max(0, nextTop / ITEM_HEIGHT));
+
+      if (progress < 1) {
+        frameId = window.requestAnimationFrame(step);
+      } else {
+        container.scrollTop = targetTop;
+        libraryScrollProgress.set(safeIndex);
+        cleanup();
+      }
+    };
+
+    frameId = window.requestAnimationFrame(step);
+  }, [commitFocusedIndex, ITEM_HEIGHT, libraryScrollProgress, reducedMotion]);
+
+  // Passive Scroll Handler — never detaches when allItems updates in-place (e.g. language switch)
   useEffect(() => {
     const container = containerRef.current;
     if (!container) return;
@@ -534,18 +759,24 @@ const QuickGameLibrary: React.FC<QuickGameLibraryProps> = ({
     let frame: number | null = null;
     const updateFocusedGame = () => {
       frame = null;
-      libraryScrollProgress.set(Math.max(0, container.scrollTop / ITEM_HEIGHT));
-      const index = Math.round(container.scrollTop / ITEM_HEIGHT);
+      const scrollTop = container.scrollTop;
+      libraryScrollProgress.set(Math.max(0, scrollTop / ITEM_HEIGHT));
 
-      if (index !== lastIndexRef.current) {
-        setDirection(index > lastIndexRef.current ? 1 : -1);
-        lastIndexRef.current = index;
-      }
+      // During a programmatic jump (e.g. "Back to Top"), keep target focused
+      // instead of mounting every intermediate card panel along the way.
+      if (programmaticScrollRef.current) return;
 
-      const safeIndex = Math.max(0, Math.min(allItems.length - 1, index));
-      const game = allItems[safeIndex];
-      if (game) setFocusedGameId((currentId) => currentId === game.testID ? currentId : game.testID);
+      const items = allItemsRef.current;
+      const nextIndex = resolveFocusedItemIndex({
+        currentIndex: lastIndexRef.current,
+        itemCount: items.length,
+        itemHeight: ITEM_HEIGHT,
+        scrollTop,
+      });
+
+      commitFocusedIndex(nextIndex);
     };
+
     const handleScroll = () => {
       if (frame === null) frame = window.requestAnimationFrame(updateFocusedGame);
     };
@@ -557,7 +788,44 @@ const QuickGameLibrary: React.FC<QuickGameLibraryProps> = ({
       container.removeEventListener("scroll", handleScroll);
       if (frame !== null) window.cancelAnimationFrame(frame);
     };
-  }, [allItems, ITEM_HEIGHT, libraryScrollProgress]);
+  }, [commitFocusedIndex, ITEM_HEIGHT, libraryScrollProgress]);
+
+  // Keyboard navigation in Quick Mode (Home/End/ArrowUp/ArrowDown/PageUp/PageDown)
+  useEffect(() => {
+    if (isCustomMode || isLoading || isLaunching) return;
+
+    const handleKeyDown = (event: KeyboardEvent) => {
+      const target = event.target as HTMLElement | null;
+      if (
+        target &&
+        (target.tagName === "INPUT" ||
+          target.tagName === "TEXTAREA" ||
+          target.tagName === "SELECT" ||
+          target.isContentEditable ||
+          target.closest("[role='dialog']") ||
+          target.closest("[data-mobile-pack-progress]"))
+      ) {
+        return;
+      }
+
+      if (event.key === "Home") {
+        event.preventDefault();
+        scrollToIndex(0);
+      } else if (event.key === "End") {
+        event.preventDefault();
+        scrollToIndex(allItemsRef.current.length - 1);
+      } else if (event.key === "ArrowUp" || event.key === "PageUp") {
+        event.preventDefault();
+        scrollToIndex(lastIndexRef.current - 1);
+      } else if (event.key === "ArrowDown" || event.key === "PageDown") {
+        event.preventDefault();
+        scrollToIndex(lastIndexRef.current + 1);
+      }
+    };
+
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, [isCustomMode, isLaunching, isLoading, scrollToIndex]);
 
   useEffect(() => {
     const container = containerRef.current;
@@ -623,16 +891,17 @@ const QuickGameLibrary: React.FC<QuickGameLibraryProps> = ({
     };
   }, [isLoading, isMobile, pullRotation, reducedMotion]);
 
-  const focusedGame = allItems.find((g) => g.testID === focusedGameId) || allItems[0];
+  const focusedItemIndex = useMemo(() => {
+    const index = allItems.findIndex((g) => g.testID === focusedGameId);
+    return index >= 0 ? index : 0;
+  }, [allItems, focusedGameId]);
+  const focusedGame = allItems[focusedItemIndex] || allItems[0];
   const focusedPackIndex = filteredGames.findIndex((game) => game.testID === focusedGameId);
+
   const handleMobilePackScrubStart = useCallback(() => {
+    programmaticScrollRef.current?.cancel();
     const container = containerRef.current;
-    if (scrubSnapTimerRef.current !== null) {
-      window.clearTimeout(scrubSnapTimerRef.current);
-      scrubSnapTimerRef.current = null;
-    }
     if (container) {
-      container.style.scrollBehavior = "auto";
       container.style.scrollSnapType = "none";
     }
     setIsPackScrubbing(true);
@@ -642,47 +911,30 @@ const QuickGameLibrary: React.FC<QuickGameLibraryProps> = ({
     const container = containerRef.current;
     if (!container || filteredGames.length === 0) return;
 
-    const continuousPackIndex = progress * Math.max(0, filteredGames.length - 1);
-    const continuousItemPosition = continuousPackIndex + 1;
+    // Maps [0, 1] across [0 (intro-card landing page), filteredGames.length (last pack)]
+    const continuousItemPosition = scrubProgressToItemPosition(progress, filteredGames.length);
     libraryScrollProgress.set(continuousItemPosition);
     container.scrollTop = continuousItemPosition * ITEM_HEIGHT;
-  }, [filteredGames.length, ITEM_HEIGHT, libraryScrollProgress]);
+    commitFocusedIndex(Math.round(continuousItemPosition));
+  }, [commitFocusedIndex, filteredGames.length, ITEM_HEIGHT, libraryScrollProgress]);
 
   const handleMobilePackScrubEnd = useCallback(() => {
     const container = containerRef.current;
-    if (container) {
-      const nearestItemIndex = Math.max(
-        1,
-        Math.min(filteredGames.length, Math.round(container.scrollTop / ITEM_HEIGHT)),
-      );
-      const behavior = reducedMotion ? "auto" : "smooth";
-
-      container.style.scrollBehavior = behavior;
-      container.scrollTo({
-        top: nearestItemIndex * ITEM_HEIGHT,
-        behavior,
-      });
-
-      scrubSnapTimerRef.current = window.setTimeout(() => {
-        container.style.scrollSnapType = "";
-        scrubSnapTimerRef.current = null;
-      }, reducedMotion ? 0 : 420);
-    }
     setIsPackScrubbing(false);
-  }, [filteredGames.length, ITEM_HEIGHT, reducedMotion]);
-  const handleMobilePackSelect = useCallback((packIndex: number) => {
-    const container = containerRef.current;
-    const game = filteredGames[packIndex];
-    if (!container || !game) return;
+    if (!container) return;
 
-    const itemIndex = packIndex + 1;
-    if (itemIndex !== lastIndexRef.current) {
-      setDirection(itemIndex > lastIndexRef.current ? 1 : -1);
-      lastIndexRef.current = itemIndex;
-    }
-    setFocusedGameId((currentId) => currentId === game.testID ? currentId : game.testID);
-    container.scrollTop = itemIndex * ITEM_HEIGHT;
-  }, [filteredGames, ITEM_HEIGHT]);
+    const nearestItemIndex = resolveScrubReleaseIndex(
+      container.scrollTop,
+      ITEM_HEIGHT,
+      filteredGames.length,
+    );
+    scrollToIndex(nearestItemIndex, { animated: true });
+  }, [filteredGames.length, ITEM_HEIGHT, scrollToIndex]);
+
+  const handleMobilePackSelectItem = useCallback((itemIndex: number) => {
+    scrollToIndex(clamp(itemIndex, 0, filteredGames.length), { animated: true });
+  }, [filteredGames.length, scrollToIndex]);
+
   const focusedThemeColors = Object.values(focusedGame.theme.categories).map((category) => category.color);
   const femaleThemeColor = focusedThemeColors[0];
   const maleThemeColor = focusedThemeColors[1] || createCompanionColor(femaleThemeColor);
@@ -722,24 +974,43 @@ const QuickGameLibrary: React.FC<QuickGameLibraryProps> = ({
     });
   }, [isLaunching, onStartGame, reducedMotion]);
 
+  const handleWheelCardSelect = useCallback((game: ConversationGame, index: number) => {
+    if (game.testID === "intro-card" || game.testID === "end-card") {
+      scrollToIndex(index, { animated: true });
+      return;
+    }
+    handleStartGame(game);
+  }, [handleStartGame, scrollToIndex]);
+
+  const handleScrollToFirstPack = useCallback(() => {
+    if (filteredGames.length > 0) {
+      scrollToIndex(1, { animated: true });
+    }
+  }, [filteredGames.length, scrollToIndex]);
+
+  const handleBackToTop = useCallback(() => {
+    scrollToIndex(0, { animated: true });
+  }, [scrollToIndex]);
+
   useEffect(() => () => {
     if (launchFrameRef.current !== null) {
       window.cancelAnimationFrame(launchFrameRef.current);
     }
-    if (scrubSnapTimerRef.current !== null) {
-      window.clearTimeout(scrubSnapTimerRef.current);
-    }
+    programmaticScrollRef.current?.cancel();
   }, []);
+
+  const showMobilePackProgress =
+    isMobile && !isCustomMode && !isLaunching && (focusedPackIndex >= 0 || isPackScrubbing);
 
   return (
     <div
       ref={containerRef}
-      className={`theme-canvas relative w-full h-full ${isLaunching || isLoading ? 'overflow-hidden' : 'overflow-y-auto'} overflow-x-hidden no-scrollbar scroll-smooth ${isMobile && !isLoading ? 'snap-y snap-mandatory' : ''}`}
-      style={{ scrollBehavior: isPackScrubbing ? "auto" : "smooth" }}
+      className={`theme-canvas relative w-full h-full ${isLaunching || isLoading ? 'overflow-hidden' : 'overflow-y-auto'} overflow-x-hidden no-scrollbar ${isMobile && !isLoading && !isPackScrubbing ? 'snap-y snap-mandatory' : ''}`}
       data-home-mode={isCustomMode ? "custom" : "quick"}
       data-launching={isLaunching ? "true" : "false"}
       data-topic-count={games.length}
       data-item-count={allItems.length}
+      data-focused-id={focusedGame.testID}
     >
       {/* Scrollable Track - height defined by number of items */}
       <div
@@ -750,7 +1021,7 @@ const QuickGameLibrary: React.FC<QuickGameLibraryProps> = ({
         {isMobile && !isLoading && allItems.map((_, index) => (
           <div
             key={`snap-${index}`}
-            className="absolute w-full pointer-events-none snap-start snap-always"
+            className="absolute w-full pointer-events-none snap-start"
             style={{
               height: `${ITEM_HEIGHT}px`,
               top: `${index * ITEM_HEIGHT}px`,
@@ -766,18 +1037,20 @@ const QuickGameLibrary: React.FC<QuickGameLibraryProps> = ({
             reducedMotion={reducedMotion}
           />
 
-          {isMobile && !isCustomMode && !isLaunching && focusedPackIndex >= 0 ? (
+          {showMobilePackProgress ? (
             <MobilePackProgress
-              activeIndex={focusedPackIndex}
+              activeItemIndex={focusedItemIndex}
               games={filteredGames}
-              label={t("gameLibrary.packProgress", {
-                current: focusedPackIndex + 1,
-                total: filteredGames.length,
-              })}
+              label={focusedPackIndex >= 0
+                ? t("gameLibrary.packProgress", {
+                    current: focusedPackIndex + 1,
+                    total: filteredGames.length,
+                  })
+                : t("quickMode.title")}
               onScrubEnd={handleMobilePackScrubEnd}
               onScrubProgress={handleMobilePackScrubProgress}
               onScrubStart={handleMobilePackScrubStart}
-              onSelectIndex={handleMobilePackSelect}
+              onSelectItemIndex={handleMobilePackSelectItem}
               uiColor={panelUiColor}
             />
           ) : null}
@@ -840,91 +1113,84 @@ const QuickGameLibrary: React.FC<QuickGameLibraryProps> = ({
             {/* 1. Background & Intro Panel Layer */}
             {!isLoading ? (
               <motion.div
-              layout="position"
-              data-layer="library-copy"
-              aria-hidden={isCustomMode}
-              animate={{
-                opacity: isCustomMode ? 0 : 1,
-                x: isLaunching ? "110vw" : isCustomMode ? -24 : 0,
-              }}
-              transition={{
-                delay: isLaunching && !reducedMotion ? 0.2 : 0,
-                duration: reducedMotion ? 0 : isCustomMode ? 0.34 : 0.72,
-                ease: deceleratingEase,
-                layout: { duration: reducedMotion ? 0 : 0.58, ease: deceleratingEase },
-              }}
-              className={`game-library-copy-layer absolute inset-0 w-full h-full flex items-center z-10 ${isCustomMode ? "pointer-events-none" : ""} ${isMobile ? 'justify-center' : 'justify-end pl-[380px] xl:pl-[520px]'}`}
-            >
-              <motion.div
-                layout
-                transition={{ layout: { duration: reducedMotion ? 0 : 0.58, ease: deceleratingEase } }}
-                className={`game-library-copy transition-[width,padding] duration-300 ${
-                isMobile
-                  ? 'w-full max-w-2xl px-4 sm:px-8'
-                  : 'w-full max-w-[30rem] px-8 pr-8 xl:max-w-2xl xl:pr-24'
-                }`}
+                data-layer="library-copy"
+                aria-hidden={isCustomMode}
+                animate={{
+                  opacity: isCustomMode ? 0 : 1,
+                  x: isLaunching ? "110vw" : isCustomMode ? -24 : 0,
+                }}
+                transition={{
+                  delay: isLaunching && !reducedMotion ? 0.2 : 0,
+                  duration: reducedMotion ? 0 : isCustomMode ? 0.34 : 0.72,
+                  ease: deceleratingEase,
+                }}
+                className={`game-library-copy-layer absolute inset-0 w-full h-full flex items-center z-10 ${isCustomMode ? "pointer-events-none" : ""} ${isMobile ? 'justify-center' : 'justify-end pl-[380px] xl:pl-[520px]'}`}
               >
-                <AnimatePresence mode={isPackScrubbing ? "sync" : "wait"}>
-                  <motion.div
-                    layout
-                    key={focusedGame.testID}
-                    className="game-library-panel-slot"
-                    custom={direction}
-                    variants={panelVariants}
-                    initial="enter"
-                    animate="center"
-                    exit="exit"
-                    transition={{
-                      duration: reducedMotion ? 0 : isPackScrubbing ? 0.24 : 0.4,
-                      layout: {
-                        duration: reducedMotion ? 0 : isPackScrubbing ? 0.28 : 0.58,
-                        ease: deceleratingEase,
-                      },
-                    }}
-                    onAnimationComplete={notifyContourLayout}
-                  >
-                    {focusedGame.testID === "intro-card" ? (
-                      <GameIntroPanel
-                        onSwitchToCustom={onSwitchToCustom}
-                        handleClick={handleClick}
-                        uiColor={panelUiColor}
-                      />
-                    ) : focusedGame.testID === "end-card" ? (
-
-                      <div className="text-center">
-
-                        <button
-                          onClick={() => containerRef.current?.scrollTo({ top: 0, behavior: 'smooth' })}
-                          className="material-control theme-primary-control px-8 py-3 rounded-full font-bold hover:scale-105 transition-transform"
-                        >
-                          {t("quickMode.backToTop")}
-                        </button>
-                      </div>
-                    ) : (
-                      <GameInfoPanel
-                        game={focusedGame}
-                        onStart={() => handleStartGame(focusedGame)}
-                        showStartButton={true}
-                        uiColor={panelUiColor}
-                      />
-                    )}
-                  </motion.div>
-                </AnimatePresence>
-
-                {/* Unlock Message */}
-                <AnimatePresence>
-                  {showUnlockMessage && (
+                <div
+                  className={`game-library-copy relative ${
+                    isMobile
+                      ? 'w-full max-w-2xl px-4 sm:px-8'
+                      : 'w-full max-w-[30rem] px-8 pr-8 xl:max-w-2xl xl:pr-24'
+                  }`}
+                >
+                  <AnimatePresence custom={direction} initial={false} mode="popLayout">
                     <motion.div
-                      initial={{ opacity: 0, y: -20 }}
-                      animate={{ opacity: 1, y: 0 }}
-                      exit={{ opacity: 0, y: 20 }}
-                      className="theme-primary-control fixed top-20 left-1/2 transform -translate-x-1/2 px-6 py-3 rounded-full text-sm font-medium shadow-lg z-[100]"
+                      key={focusedGame.testID}
+                      className="game-library-panel-slot w-full"
+                      custom={direction}
+                      variants={panelVariants}
+                      initial="enter"
+                      animate="center"
+                      exit="exit"
+                      transition={{
+                        duration: reducedMotion ? 0 : isPackScrubbing ? 0.12 : 0.22,
+                        ease: deceleratingEase,
+                      }}
+                      onAnimationComplete={notifyContourLayout}
                     >
-                      {t("gameLibrary.premiumUnlocked")}
+                      {focusedGame.testID === "intro-card" ? (
+                        <GameIntroPanel
+                          onScrollToFirstPack={handleScrollToFirstPack}
+                          onSwitchToCustom={onSwitchToCustom}
+                          handleClick={handleClick}
+                          uiColor={panelUiColor}
+                        />
+                      ) : focusedGame.testID === "end-card" ? (
+                        <div className="text-center">
+                          <button
+                            type="button"
+                            data-back-to-top
+                            onClick={handleBackToTop}
+                            className="material-control theme-primary-control px-8 py-3 rounded-full font-bold hover:scale-105 transition-transform"
+                          >
+                            {t("quickMode.backToTop")}
+                          </button>
+                        </div>
+                      ) : (
+                        <GameInfoPanel
+                          game={focusedGame}
+                          onStart={() => handleStartGame(focusedGame)}
+                          showStartButton={true}
+                          uiColor={panelUiColor}
+                        />
+                      )}
                     </motion.div>
-                  )}
-                </AnimatePresence>
-              </motion.div>
+                  </AnimatePresence>
+
+                  {/* Unlock Message */}
+                  <AnimatePresence>
+                    {showUnlockMessage && (
+                      <motion.div
+                        initial={{ opacity: 0, y: -20 }}
+                        animate={{ opacity: 1, y: 0 }}
+                        exit={{ opacity: 0, y: 20 }}
+                        className="theme-primary-control fixed top-20 left-1/2 transform -translate-x-1/2 px-6 py-3 rounded-full text-sm font-medium shadow-lg z-[100]"
+                      >
+                        {t("gameLibrary.premiumUnlocked")}
+                      </motion.div>
+                    )}
+                  </AnimatePresence>
+                </div>
               </motion.div>
             ) : null}
 
@@ -936,11 +1202,10 @@ const QuickGameLibrary: React.FC<QuickGameLibraryProps> = ({
                 cardWidth={WHEEL_CARD_WIDTH}
                 containerRef={containerRef}
                 focusedGameId={focusedGameId}
-                initialOffset={INITIAL_OFFSET}
                 isLaunching={isLaunching}
                 itemHeight={ITEM_HEIGHT}
                 maxAngle={MAX_ANGLE}
-                onStartGame={handleStartGame}
+                onSelectCard={handleWheelCardSelect}
                 radius={RADIUS}
                 reducedMotion={reducedMotion}
                 wheelWidth={isCompactLandscape ? 320 : undefined}

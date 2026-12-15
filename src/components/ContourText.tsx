@@ -1,5 +1,4 @@
-import React, { useCallback, useLayoutEffect, useRef, useState } from "react";
-import { motion } from "motion/react";
+import React, { memo, useCallback, useEffect, useRef, useState } from "react";
 import {
   layoutNextLineRange,
   materializeLineRange,
@@ -307,9 +306,9 @@ const ContourText: React.FC<ContourTextProps> = ({ className = "", color, paragr
     frameRef.current = window.requestAnimationFrame(calculateLayout);
   }, [calculateLayout]);
 
-  useLayoutEffect(() => {
+  useEffect(() => {
     let cancelled = false;
-    calculateLayout();
+    scheduleLayout();
 
     const panel = rootRef.current?.closest<HTMLElement>("[data-game-info-panel]");
     const figureViewports = Array.from(
@@ -330,9 +329,12 @@ const ContourText: React.FC<ContourTextProps> = ({ className = "", color, paragr
       observer.disconnect();
       window.removeEventListener("resize", scheduleLayout);
       document.removeEventListener("frankcards:figure-layout", scheduleLayout);
-      if (frameRef.current !== null) window.cancelAnimationFrame(frameRef.current);
+      if (frameRef.current !== null) {
+        window.cancelAnimationFrame(frameRef.current);
+        frameRef.current = null;
+      }
     };
-  }, [calculateLayout, scheduleLayout]);
+  }, [scheduleLayout]);
 
   return (
     <div
@@ -350,11 +352,8 @@ const ContourText: React.FC<ContourTextProps> = ({ className = "", color, paragr
           </div>
           <div aria-hidden="true">
             {layout.paragraphs.map((paragraph, paragraphIndex) => (
-              <motion.div
+              <div
                 key={paragraphIndex}
-                initial={{ opacity: 0, y: 20 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ delay: 0.1 + paragraphIndex * 0.1 }}
                 className="mb-6 last:mb-0"
               >
                 {paragraph.lines.map((line, lineIndex) => (
@@ -372,25 +371,22 @@ const ContourText: React.FC<ContourTextProps> = ({ className = "", color, paragr
                     {line.text || "\u00a0"}
                   </span>
                 ))}
-              </motion.div>
+              </div>
             ))}
           </div>
         </>
       ) : (
         paragraphs.map((paragraph, index) => (
-          <motion.p
+          <p
             key={index}
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ delay: 0.1 + index * 0.1 }}
             className="mb-4 max-w-full whitespace-normal break-words [overflow-wrap:anywhere] sm:mb-6 lg:ml-auto lg:max-w-[44ch]"
           >
             {paragraph}
-          </motion.p>
+          </p>
         ))
       )}
     </div>
   );
 };
 
-export default ContourText;
+export default memo(ContourText);
