@@ -33,8 +33,8 @@ function MarketingPage() {
       <main>
         <section className="marketing-hero" aria-labelledby="marketing-title">
           <div className="marketing-copy">
-            <h1 id="marketing-title">Frankie Cards. Talk together.</h1>
-            <p>Use the phone in your hand—or place it between you and use it like a physical card pack. Frankie Cards guides a face-to-face conversation from the first question to a meaningful close.</p>
+            <h1 id="marketing-title">One phone. Two stories.</h1>
+            <p>Pick a question, put your phone between you and take turns answering. Play in English or Chinese, with no download or sign-in for built-in packs.</p>
             <div className="marketing-actions">
               <a className="button" href="/">Open Frankie Cards</a>
               <a className="button secondary" href="/support/">Get support</a>
@@ -44,9 +44,29 @@ function MarketingPage() {
             <img src="/media/frankcards-flat-conversation.jpg" alt="Two people sharing coffee and conversation cards at a table" width="1536" height="1024" />
           </figure>
         </section>
+        <section className="pack-sampler" aria-labelledby="sample-title">
+          <h2 id="sample-title">Who’s at the table? <span lang="zh">想和谁聊？</span></h2>
+          <div className="pack-choices">
+            <a href="/packs/long-distance/">
+              <small>Long Distance · 异地恋</small>
+              <strong>Who have you grown closer to lately?</strong>
+              <span>Open pack · 打开卡包 ↗</span>
+            </a>
+            <a href="/packs/laugh-out-loud/">
+              <small>Laugh Out Loud · 朋友破冰</small>
+              <strong>What is the weirdest thing you have ever Googled?</strong>
+              <span>Open pack · 打开卡包 ↗</span>
+            </a>
+            <a href="/packs/talking-with-parents/">
+              <small>Talking with Parents · 与父母的对话</small>
+              <strong>What was the most rebellious thing you did when you were my age?</strong>
+              <span>Open pack · 打开卡包 ↗</span>
+            </a>
+          </div>
+        </section>
         <section className="marketing-note" aria-label="About Frankie Cards">
-          <h2>A conversation with direction.</h2>
-          <p>Each pack follows a thoughtful flow—from an easy opening, through deeper exploration and reflection, to a natural close. Start with a curated pack, or create one for the people and moment in front of you.</p>
+          <h2>Make a pack of your own.</h2>
+          <p>Sign in to write your own questions and follow-ups. Keep a pack private or submit it for community review. <a href="https://github.com/SonghaiFan/frankie-cards">Explore the source on GitHub ↗</a></p>
         </section>
       </main>
       <Footer page="marketing" />

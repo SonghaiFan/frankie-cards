@@ -15,7 +15,7 @@
   ],
   "scripts": {
     "dev": "vite",
-    "build": "npm run generate-games && tsc && vite build && node scripts/build-offline.mjs",
+    "build": "npm run generate-games && tsc && vite build && node scripts/build-pack-pages.mjs && node scripts/build-offline.mjs",
     "preview": "vite preview",
     "tauri": "tauri",
     "generate-games": "node scripts/generate-game-index.js",

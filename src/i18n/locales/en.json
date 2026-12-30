@@ -315,6 +315,9 @@
     "keyboardHints": "←→ Navigate • ↑↓ Flip the card to see more • Esc Exit"
   },
   "gameLibrary": {
+    "share": "Share pack",
+    "copy": "Copy pack link",
+    "copied": "Link copied",
     "footnote": "End",
     "subtitle": "Select a conversation experience",
     "loading": "Loading conversations...",
