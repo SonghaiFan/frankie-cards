@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef } from "react";
+import React, { useState, useLayoutEffect, useRef } from "react";
 import { ConversationGame } from "../types/ConversationGame";
 import {
   buildSyntheticGame,
@@ -72,7 +72,7 @@ const GameController: React.FC<GameControllerProps> = ({ games, onExit, mode, se
   const [isChaosMode, setIsChaosMode] = useState(false);
   const sessionSignatureRef = useRef<string>(getSessionSignature(games));
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (!games || games.length === 0) {
       console.error("No games provided to GameController");
       return;

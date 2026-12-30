@@ -65,17 +65,26 @@ function App() {
   const [loadStatus, setLoadStatus] = useState<TopicLoadStatus>("loading");
   const [loadAttempt, setLoadAttempt] = useState(0);
   const [isLanguageSwitching, setIsLanguageSwitching] = useState(false);
-  const languageSwitchSeqRef = useRef(0);
+  const catalogRequestRef = useRef(0);
   const { height: viewportHeight, isMinimumSizeMet, width: viewportWidth } = useScreenSize();
 
   useEffect(() => {
-    let cancelled = false;
+    const language = i18n.resolvedLanguage ?? i18n.language;
+    document.documentElement.lang = language;
+    document.title = language.startsWith("zh")
+      ? "Frankie Cards · 聊会儿么？情侣、朋友和家人的双语对话卡片"
+      : "Frankie Cards · Conversation Cards for Couples, Friends and Families";
+  }, [i18n.resolvedLanguage, i18n.language]);
+
+  useEffect(() => {
+    const seq = ++catalogRequestRef.current;
+    setIsLanguageSwitching(false);
     const language: AppLanguage = i18n.resolvedLanguage?.startsWith("zh") ? "zh" : "en";
     if (games.length === 0) setLoadStatus("loading");
 
     loadTopicsForLanguage(language)
       .then((topics) => {
-        if (!cancelled) {
+        if (seq === catalogRequestRef.current) {
           setGames(topics.games);
           setCommunityGames(topics.communityGames);
           setSelectedGames((prev) => remapSelectedGames(prev, [...topics.games, ...topics.communityGames]));
@@ -95,14 +104,14 @@ function App() {
         }
       })
       .catch((error) => {
-        if (!cancelled) {
+        if (seq === catalogRequestRef.current) {
           console.error("Failed to load topics:", error);
           setLoadStatus("error");
         }
       });
 
     return () => {
-      cancelled = true;
+      catalogRequestRef.current++;
     };
   }, [loadAttempt]);
 
@@ -110,69 +119,55 @@ function App() {
     const currentLanguage: AppLanguage = i18n.resolvedLanguage?.startsWith("zh") ? "zh" : "en";
     if (language === currentLanguage) return;
 
-    const seq = ++languageSwitchSeqRef.current;
+    const seq = ++catalogRequestRef.current;
     const topicLanguage = toTopicLanguage(language);
 
-    // Switch interface copy immediately (both locales are bundled in memory).
-    const i18nPromise = i18n.changeLanguage(language);
-
-    const cachedBuiltIn = getCachedBuiltInTopics(topicLanguage);
-    const cachedCommunity = getCachedCommunityTopics(topicLanguage);
-
-    if (cachedBuiltIn) {
-      const nextGames = cachedBuiltIn.map((topic) => topic.game);
-      const nextCommunity = cachedCommunity ? cachedCommunity.map((topic) => topic.game) : null;
-      await i18nPromise;
-      if (languageSwitchSeqRef.current !== seq) return;
-
-      setGames(nextGames);
-      if (nextCommunity !== null) {
-        setCommunityGames(nextCommunity);
-        setSelectedGames((prev) => remapSelectedGames(prev, [...nextGames, ...nextCommunity]));
-      } else {
-        setSelectedGames((prev) => remapSelectedGames(prev, nextGames));
-        void listCommunityTopics({ language: topicLanguage }).then((communityTopics) => {
-          if (languageSwitchSeqRef.current !== seq) return;
-          const loadedCommunity = communityTopics.map((topic) => topic.game);
-          setCommunityGames(loadedCommunity);
-          setSelectedGames((prev) => remapSelectedGames(prev, [...nextGames, ...loadedCommunity]));
-        });
-      }
-      setLoadStatus("ready");
-      return;
-    }
-
-    setIsLanguageSwitching(true);
+    const cached = getCachedBuiltInTopics(topicLanguage);
+    if (!cached) setIsLanguageSwitching(true);
     try {
-      await i18nPromise;
-      const builtInTopics = await listBuiltInTopics({ language: topicLanguage });
-      if (languageSwitchSeqRef.current !== seq) return;
+      const topics = cached ?? await listBuiltInTopics({ language: topicLanguage });
+      if (seq !== catalogRequestRef.current) return;
+      if (!topics.length) {
+        clearAvailableTopicsCache(topicLanguage);
+        throw new Error("No localized packs available");
+      }
 
-      const nextGames = builtInTopics.map((topic) => topic.game);
-      setGames(nextGames);
-      setSelectedGames((prev) => remapSelectedGames(prev, nextGames));
-      setLoadStatus("ready");
+      // Keep the mounted catalog's order and retain any missing translations.
+      const byId = new Map(topics.map(({ game }) => [game.testID, game]));
+      const localized = games.map((game) => {
+        const translation = byId.get(game.testID);
+        if (!translation) return game;
+        // Filter membership belongs to the current catalog, not its translation.
+        return {
+          ...translation,
+          app: { ...translation.app, type: game.app.type, playerGroup: game.app.playerGroup },
+        };
+      });
+      const community = getCachedCommunityTopics(topicLanguage);
+      const nextCommunity = community?.map((topic) => topic.game);
+      const catalog = nextCommunity ? [...localized, ...nextCommunity] : localized;
 
-      if (cachedCommunity !== null) {
-        const nextCommunity = cachedCommunity.map((topic) => topic.game);
-        setCommunityGames(nextCommunity);
-        setSelectedGames((prev) => remapSelectedGames(prev, [...nextGames, ...nextCommunity]));
-      } else {
-        void listCommunityTopics({ language: topicLanguage }).then((communityTopics) => {
-          if (languageSwitchSeqRef.current !== seq) return;
-          const loadedCommunity = communityTopics.map((topic) => topic.game);
-          setCommunityGames(loadedCommunity);
-          setSelectedGames((prev) => remapSelectedGames(prev, [...nextGames, ...loadedCommunity]));
-        });
+      // Both UI dictionaries are bundled. Publish copy and pack data together.
+      const changed = i18n.changeLanguage(language);
+      setGames(localized);
+      if (nextCommunity) setCommunityGames(nextCommunity);
+      setSelectedGames((previous) => remapSelectedGames(previous, catalog));
+      setIsLanguageSwitching(false);
+      await changed;
+
+      if (!community && seq === catalogRequestRef.current) {
+        const records = await listCommunityTopics({ language: topicLanguage });
+        if (seq !== catalogRequestRef.current) return;
+        const loaded = records.map((topic) => topic.game);
+        setCommunityGames(loaded);
+        setSelectedGames((previous) => remapSelectedGames(previous, loaded));
       }
     } catch (error) {
+      if (seq !== catalogRequestRef.current) return;
+      setIsLanguageSwitching(false);
       console.error("Failed to switch language:", error);
-    } finally {
-      if (languageSwitchSeqRef.current === seq) {
-        setIsLanguageSwitching(false);
-      }
     }
-  }, [i18n]);
+  }, [games, i18n]);
 
   // View Mode: 'customize' or 'quick'
   const [viewMode, setViewMode] = useState<"customize" | "quick">("quick");

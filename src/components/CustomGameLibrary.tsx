@@ -102,12 +102,11 @@ const GameLibrary: React.FC<GameLibraryProps> = ({ games, communityGames, select
     return () => window.removeEventListener("keydown", handleKeyDown);
   }, [filteredGames, selectedGameIndex, onToggleGame]);
 
-  // Update hover when keyboard selection changes
+  // Translating the same pack should not reopen its hover preview.
+  const keyboardGameId = filteredGames[selectedGameIndex]?.testID;
   useEffect(() => {
-    if (filteredGames[selectedGameIndex]) {
-      setHoveredGame(filteredGames[selectedGameIndex].testID);
-    }
-  }, [selectedGameIndex, filteredGames]);
+    setHoveredGame(keyboardGameId ?? null);
+  }, [keyboardGameId]);
 
   const isGameSelected = (gameId: string) => {
     return selectedGames.some(g => g.testID === gameId);

@@ -9,6 +9,9 @@
     <link rel="icon" type="image/png" sizes="16x16" href="/favicon-16.png?v=20261202" />
     <link rel="shortcut icon" type="image/png" href="/favicon-32.png?v=20261202" />
     <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png?v=20261125-corners" />
+    <link rel="manifest" href="/manifest.webmanifest" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
     <meta
       name="theme-color"
@@ -21,42 +24,38 @@
       media="(prefers-color-scheme: dark)"
     />
     <meta
-      name="description"
-      content="Use your phone like a shared card pack for guided, face-to-face conversations."
-    />
-    <meta
       name="keywords"
       content="conversation cards, questions, communication, relationships, connection, conversation starters"
     />
+    <meta name="msvalidate.01" content="8B759A770B98E9BEA265C834DDA51940" />
     <meta name="author" content="Frankie Cards" />
     <meta name="application-name" content="Frankie Cards" />
     <meta name="apple-mobile-web-app-title" content="Frankie Cards" />
 
-    <!-- Open Graph / Facebook -->
+    <title>Frankie Cards · Conversation Cards | 聊会儿么？</title>
+    <link rel="canonical" href="https://cards.songhai.site/" />
+    <meta name="description" content="Open a question card for a date, a family night or a gathering with friends. 中英双语对话卡片，情侣夜聊、朋友破冰、家人谈心，打开即玩。" />
     <meta property="og:type" content="website" />
-    <meta property="og:title" content="Frankie Cards | Conversation cards" />
-    <meta
-      property="og:description"
-      content="Use your phone like a shared card pack for guided, face-to-face conversations."
-    />
-    <meta property="og:image" content="/icon.png?v=20261125-corners" />
-
-    <!-- Twitter -->
-    <meta property="twitter:card" content="summary_large_image" />
-    <meta
-      property="twitter:title"
-      content="Frankie Cards | Conversation cards"
-    />
-    <meta
-      property="twitter:description"
-      content="Use your phone like a shared card pack for guided, face-to-face conversations."
-    />
-    <meta property="twitter:image" content="/icon.png?v=20261125-corners" />
-
-    <title>Frankie Cards | Conversation cards</title>
+    <meta property="og:site_name" content="Frankie Cards" />
+    <meta property="og:url" content="https://cards.songhai.site/" />
+    <meta property="og:title" content="Frankie Cards · Conversation Cards | 聊会儿么？" />
+    <meta property="og:description" content="Open a question card for a date, a family night or a gathering with friends. 中英双语对话卡片，情侣夜聊、朋友破冰、家人谈心，打开即玩。" />
+    <meta property="og:image" content="https://cards.songhai.site/icon.png" />
+    <meta property="og:image:alt" content="Frankie Cards" />
+    <meta name="twitter:card" content="summary" />
+    <meta name="twitter:title" content="Frankie Cards · Conversation Cards | 聊会儿么？" />
+    <meta name="twitter:description" content="Open a question card for a date, a family night or a gathering with friends. 中英双语对话卡片，情侣夜聊、朋友破冰、家人谈心，打开即玩。" />
+    <meta name="twitter:image" content="https://cards.songhai.site/icon.png" />
   </head>
 
   <body>
+    <noscript>
+      <h1>Frankie Cards · 聊会儿么？</h1>
+      <p>Enable JavaScript to play bilingual conversation cards. 请开启 JavaScript 体验双语对话卡片。</p>
+      <a href="/marketing/">How to play · 玩法</a>
+      <a href="/support/">Support · 帮助</a>
+      <a href="/privacy/">Privacy · 隐私</a>
+    </noscript>
     <div id="root"></div>
     <script type="module" src="/src/main.tsx"></script>
   </body>

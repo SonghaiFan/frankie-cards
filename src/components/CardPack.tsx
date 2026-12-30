@@ -226,12 +226,9 @@ const CardPack: React.FC<CardPackProps> = ({
               {/* Card Count Indicator - Hidden in minimal mode */}
               {!minimal && (
                 <div className="theme-text-secondary mt-3 sm:mt-4 text-xs font-semibold uppercase tracking-wider text-center px-2">
-                  {game.questions.reduce(
-                    (total: number, category: any) =>
-                      total + category.questions.length,
-                    0
-                  )}{" "}
-                  Cards • {Object.keys(game.theme.categories).length} Categories
+                  {t("account.studioCardCount", {
+                    count: game.questions.reduce((total, group) => total + group.questions.length, 0),
+                  })} • {t("account.studioCategoryCount", { count: Object.keys(game.theme.categories).length })}
                 </div>
               )}
             </>

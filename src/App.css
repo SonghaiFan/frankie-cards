@@ -2048,12 +2048,52 @@ body {
   background: color-mix(in srgb, var(--material-ink) 10%, transparent);
 }
 
+.install-hint {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.25rem;
+  max-width: 100%;
+  padding-inline: 0.8rem 0.25rem;
+  border-radius: 1.25rem;
+  color: var(--material-ink);
+  background: color-mix(in srgb, var(--material-surface) 86%, transparent);
+  font-size: 0.8125rem;
+  line-height: 1.35;
+}
+
+@media (max-width: 639px) and (max-height: 740px) {
+  .game-intro-actions .install-hint {
+    position: absolute;
+    bottom: calc(100% + 8.25rem);
+    width: max-content;
+  }
+}
+
+.install-hint button {
+  min-height: 2.5rem;
+  cursor: pointer;
+  font-weight: 600;
+}
+
+.install-hint button[aria-label] {
+  width: 2.5rem;
+  flex-shrink: 0;
+  font-size: 1.125rem;
+}
+
+.app-settings-popover .install-hint {
+  padding: 0.5rem 0;
+  justify-content: flex-start;
+}
+
 .app-settings-popover {
   position: absolute;
   top: calc(100% + 0.8rem);
   right: 0;
   width: min(22rem, calc(100vw - 2rem));
-  overflow: hidden;
+  max-height: calc(100dvh - var(--app-safe-area-top) - var(--app-safe-area-bottom) - 5.5rem);
+  overflow-y: auto;
   border-radius: 1.25rem;
   padding: 0.45rem 1rem 0.7rem;
   color: var(--material-ink);

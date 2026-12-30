@@ -10,6 +10,8 @@
     "start": "开始"
   },
   "settings": {
+    "install": "安装 Frankie Cards",
+    "iosInstall": "轻点「分享」，再选「添加到主屏幕」。",
     "open": "打开设置",
     "eyebrow": "Frankie Cards",
     "title": "设置",

@@ -40,17 +40,6 @@ export const getLibraryMaxScrollTop = (itemCount: number, itemHeight: number): n
 );
 
 /**
- * Total height of the scroll track so scrollTop spans exactly [0, (itemCount - 1) * itemHeight].
- */
-export const getLibraryTrackHeight = (
-  itemCount: number,
-  itemHeight: number,
-  viewportHeight: number,
-): number => (
-  getLibraryMaxScrollTop(itemCount, itemHeight) + Math.max(0, viewportHeight)
-);
-
-/**
  * Resolves the active item index from scrollTop with boundary guarantees and
  * small midpoint hysteresis so scrolling back to the start cleanly selects
  * index 0 (the landing page) without midpoint flicker or Math.round(0.5) bias.
@@ -72,20 +61,10 @@ export const resolveFocusedItemIndex = ({
 
   const clampedCurrent = clamp(currentIndex, 0, maxIndex);
   const position = clamp(scrollTop / itemHeight, 0, maxIndex);
-  const delta = position - clampedCurrent;
-
-  // Stay on current item inside the deadband around its center.
-  if (Math.abs(delta) < 0.5 + hysteresis) {
-    return clampedCurrent;
-  }
-
-  // When crossing a boundary by a single step or jumping multiple items,
-  // choose the nearest item symmetrically so upward travel crosses back
-  // cleanly into index 0 (landing page) at <= 0.5 - hysteresis.
-  if (delta > 0) {
-    return clamp(Math.floor(position + 0.5 - hysteresis), 0, maxIndex);
-  }
-  return clamp(Math.ceil(position - 0.5 + hysteresis), 0, maxIndex);
+  // Hysteresis only applies near the current stop. A multi-pack jump
+  // should resolve to the closest card regardless of travel direction.
+  if (Math.abs(position - clampedCurrent) < 0.5 + hysteresis) return clampedCurrent;
+  return Math.round(position);
 };
 
 /**
@@ -95,27 +74,6 @@ export const resolveFocusedItemIndex = ({
 export const scrubProgressToItemPosition = (progress: number, maxItemIndex: number): number => {
   if (maxItemIndex <= 0) return 0;
   return clamp(progress, 0, 1) * maxItemIndex;
-};
-
-/**
- * Maps an item index in [0, maxItemIndex] back to normalized scrubber progress [0, 1].
- */
-export const itemIndexToScrubProgress = (itemIndex: number, maxItemIndex: number): number => {
-  if (maxItemIndex <= 0) return 0;
-  return clamp(itemIndex / maxItemIndex, 0, 1);
-};
-
-/**
- * Resolves the snap target index when releasing the scrubber, allowing index 0
- * (the landing page) instead of clamping to the first card pack.
- */
-export const resolveScrubReleaseIndex = (
-  scrollTop: number,
-  itemHeight: number,
-  maxItemIndex: number,
-): number => {
-  if (maxItemIndex <= 0 || itemHeight <= 0) return 0;
-  return clamp(Math.round(scrollTop / itemHeight), 0, maxItemIndex);
 };
 
 /**

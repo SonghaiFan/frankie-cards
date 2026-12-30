@@ -10,6 +10,8 @@
     "start": "Start"
   },
   "settings": {
+    "install": "Install Frankie Cards",
+    "iosInstall": "Tap Share, then Add to Home Screen.",
     "open": "Open settings",
     "eyebrow": "Frankie Cards",
     "title": "Settings",
@@ -206,7 +208,8 @@
     "studioSelectCardHint": "Select a card to edit its type and category here.",
     "studioCover": "Cover",
     "studioCardNumber": "Card {{number}}",
-    "studioCardCount": "{{count}} cards",
+    "studioCardCount_one": "{{count}} card",
+    "studioCardCount_other": "{{count}} cards",
     "studioCardPosition": "Card {{current}} of {{total}}",
     "studioEmptyCard": "Empty card",
     "studioAddCard": "New card",
@@ -238,7 +241,8 @@
     "studioPackDetails": "Pack details",
     "studioPackDetailsHint": "Language and format",
     "studioAudienceCount": "{{count}} selected",
-    "studioCategoryCount": "{{count}} categories",
+    "studioCategoryCount_one": "{{count}} category",
+    "studioCategoryCount_other": "{{count}} categories",
     "studioCategoryHint": "Use one category to start. Add more only when the conversation needs distinct sections.",
     "studioPackScreens": "Pack screens",
     "studioScreenEditHint": "Choose a screen, then edit it directly in the real preview.",

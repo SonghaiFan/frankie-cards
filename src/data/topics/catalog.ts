@@ -29,6 +29,8 @@ export const listCommunityTopics = async (options: TopicListOptions = {}): Promi
   const cached = communityPromiseCache.get(language);
   if (cached) return cached;
 
+  if (!navigator.onLine) return [];
+
   const request = import("./SupabaseTopicRepository")
     .then(({ createUserTopicRepository }) => createUserTopicRepository().list({ ...options, language, scope: "available" }))
     .then((topics) => {

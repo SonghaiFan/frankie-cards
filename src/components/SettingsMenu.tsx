@@ -1,3 +1,4 @@
+import InstallHint from "./InstallHint";
 import { useEffect, useRef, useState } from "react";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { faCheck, faCircleHalfStroke, faGear, faMoon, faSun } from "@fortawesome/free-solid-svg-icons";
@@ -131,6 +132,7 @@ export default function SettingsMenu({ isLanguageSwitching, onChangeLanguage }: 
                 <span />
               </span>
             </label>
+            <InstallHint inSettings />
             <a href="https://github.com/SonghaiFan" className="settings-author">
               <span className="frankie-signature" aria-hidden="true" />
               Made by Songhai Fan

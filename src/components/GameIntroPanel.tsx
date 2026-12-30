@@ -1,3 +1,4 @@
+import InstallHint from "./InstallHint";
 import React from "react";
 import { useTranslation } from "react-i18next";
 import { motion, useReducedMotion } from "motion/react";
@@ -89,6 +90,7 @@ const GameIntroPanel: React.FC<GameIntroPanelProps> = ({
         >
           {t(authenticated ? "quickMode.customModeHint" : "account.joinFrankCardsHint")}
         </p>
+        <InstallHint />
       </div>
     </div>
   );

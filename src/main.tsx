@@ -21,6 +21,14 @@ const externalPage = pathname === "/support" || pathname === "/marketing" || pat
   ? pathname.slice(1) as "support" | "marketing" | "privacy"
   : null;
 
+if (import.meta.env.PROD && !externalPage && !isTauri() && "serviceWorker" in navigator) {
+  window.addEventListener("load", () => {
+    void navigator.serviceWorker.register("/sw.js").catch((error) => {
+      console.warn("Offline mode unavailable", error);
+    });
+  });
+}
+
 ReactDOM.createRoot(document.getElementById("root") as HTMLElement).render(
   <React.StrictMode>
     {externalPage ? (

@@ -1,4 +1,4 @@
-import React, { memo, useCallback, useEffect, useRef, useState } from "react";
+import React, { memo, useCallback, useLayoutEffect, useRef, useState } from "react";
 import {
   layoutNextLineRange,
   materializeLineRange,
@@ -65,29 +65,32 @@ const getFallbackPolygon = (geometry: SVGGraphicsElement): Point[] => {
   ];
 };
 
+// Figure paths are static. Reuse their local samples while the figures move.
+const localSamples = new WeakMap<SVGGeometryElement, DOMPoint[]>();
+
 const sampleGeometryPolygon = (geometry: SVGGeometryElement): Point[] => {
   const matrix = geometry.getScreenCTM();
   if (!matrix) return getFallbackPolygon(geometry);
 
-  let length = 0;
-  try {
-    length = geometry.getTotalLength();
-  } catch {
-    return getFallbackPolygon(geometry);
+  let points = localSamples.get(geometry);
+  if (!points) {
+    try {
+      const length = geometry.getTotalLength();
+      if (!Number.isFinite(length) || length <= 0) return getFallbackPolygon(geometry);
+      const count = Math.min(
+        MAX_CONTOUR_SAMPLES,
+        Math.max(MIN_CONTOUR_SAMPLES, Math.ceil(length / 6)),
+      );
+      points = Array.from({ length: count }, (_, i) => geometry.getPointAtLength(i * length / count));
+      localSamples.set(geometry, points);
+    } catch {
+      return getFallbackPolygon(geometry);
+    }
   }
-
-  if (!Number.isFinite(length) || length <= 0) return getFallbackPolygon(geometry);
-
-  const samples = Math.min(
-    MAX_CONTOUR_SAMPLES,
-    Math.max(MIN_CONTOUR_SAMPLES, Math.ceil(length / 6)),
-  );
-
-  return Array.from({ length: samples }, (_, index) => {
-    const point = geometry.getPointAtLength((index / samples) * length);
-    const screenPoint = new DOMPoint(point.x, point.y).matrixTransform(matrix);
-    return { x: screenPoint.x, y: screenPoint.y };
-  });
+  return points.map(({ x, y }) => ({
+    x: matrix.a * x + matrix.c * y + matrix.e,
+    y: matrix.b * x + matrix.d * y + matrix.f,
+  }));
 };
 
 const getFigurePolygons = (): Point[][] => {
@@ -187,7 +190,6 @@ const ContourText: React.FC<ContourTextProps> = ({ className = "", color, paragr
   const frameRef = useRef<number | null>(null);
   const preparedCacheRef = useRef(new Map<string, PreparedTextWithSegments>());
   const [layout, setLayout] = useState<ContourLayout | null>(null);
-  const paragraphKey = paragraphs.join("\u0000");
 
   const calculateLayout = useCallback(() => {
     frameRef.current = null;
@@ -270,7 +272,8 @@ const ContourText: React.FC<ContourTextProps> = ({ className = "", color, paragr
       const obstructionRight = figurePolygons.reduce((furthestRight, polygon, index) => {
         const bounds = figureBounds[index];
         const crossesPanel = bounds.right > rootRect.left && bounds.left < rootRect.right;
-        if (!crossesPanel) return furthestRight;
+        if (!crossesPanel || bounds.bottom < lineTop - FIGURE_VERTICAL_BUFFER ||
+          bounds.top > lineBottom + FIGURE_VERTICAL_BUFFER) return furthestRight;
 
         const polygonRight = getPolygonRightForBand(polygon, lineTop, lineBottom);
         return polygonRight === null ? furthestRight : Math.max(furthestRight, polygonRight);
@@ -299,16 +302,17 @@ const ContourText: React.FC<ContourTextProps> = ({ className = "", color, paragr
     );
     const safeLayout = buildLayout(() => safeInset);
     setLayout({ mode: "safe-column", paragraphs: safeLayout.paragraphs });
-  }, [paragraphKey, paragraphs]);
+  }, [paragraphs]);
 
   const scheduleLayout = useCallback(() => {
     if (frameRef.current !== null) return;
     frameRef.current = window.requestAnimationFrame(calculateLayout);
   }, [calculateLayout]);
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     let cancelled = false;
-    scheduleLayout();
+    // Reflow translated text before painting the new title.
+    calculateLayout();
 
     const panel = rootRef.current?.closest<HTMLElement>("[data-game-info-panel]");
     const figureViewports = Array.from(
@@ -334,7 +338,7 @@ const ContourText: React.FC<ContourTextProps> = ({ className = "", color, paragr
         frameRef.current = null;
       }
     };
-  }, [scheduleLayout]);
+  }, [calculateLayout, scheduleLayout]);
 
   return (
     <div

@@ -1,0 +1,15 @@
+{
+  "id": "/",
+  "name": "Frankie Cards",
+  "short_name": "Frankie Cards",
+  "description": "Conversation cards for couples, friends and families. 中英双语对话卡片。",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#f2f2ef",
+  "theme_color": "#f2f2ef",
+  "icons": [
+    { "src": "/icon-192.png", "type": "image/png", "sizes": "192x192" },
+    { "src": "/icon.png", "type": "image/png", "sizes": "512x512" }
+  ]
+}
