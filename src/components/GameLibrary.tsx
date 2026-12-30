@@ -591,6 +591,7 @@ const QuickGameLibrary: React.FC<QuickGameLibraryProps> = ({
     [endGame, filteredGames, introGame],
   );
 
+  const initialPack = useRef(window.location.pathname.match(/^\/packs\/([a-z0-9-]+)\/?$/)?.[1]);
   const maxScrollTop = getLibraryMaxScrollTop(allItems.length, ITEM_HEIGHT);
   const syncScroll = useCallback((container: HTMLDivElement) => {
     const scrollTop = clamp(container.scrollTop, 0, maxScrollTop);
@@ -615,8 +616,28 @@ const QuickGameLibrary: React.FC<QuickGameLibraryProps> = ({
 
   useLayoutEffect(() => {
     const container = containerRef.current;
-    if (!container) return;
+    if (!container || !initialPack.current || isLoading || !filteredGames.length) return;
+    const index = filteredGames.findIndex((game) => game.testID === initialPack.current);
+    if (index < 0) return;
+    // The first desktop layout can still have the loading track's height.
+    // Wait for the real scroll range before consuming the requested pack.
+    const top = (index + 1) * ITEM_HEIGHT;
+    const observer = new ResizeObserver(positionPack);
+    function positionPack() {
+      if (!container || container.scrollHeight - container.clientHeight < top) return;
+      observer.disconnect();
+      initialPack.current = undefined;
+      container.scrollTop = top;
+      syncScroll(container);
+    }
+    observer.observe(container.firstElementChild!);
+    positionPack();
+    return () => observer.disconnect();
+  }, [filteredGames, isLoading, ITEM_HEIGHT, syncScroll]);
 
+  useLayoutEffect(() => {
+    const container = containerRef.current;
+    if (!container) return;
     const handleScroll = () => syncScroll(container);
     const interrupt = () => {
       if (!programmaticScrollRef.current) return;
@@ -1038,7 +1059,7 @@ const QuickGameLibrary: React.FC<QuickGameLibraryProps> = ({
                       <GameInfoPanel
                         game={focusedGame}
                         onStart={() => handleStartGame(focusedGame)}
-                        showStartButton={true}
+                        shareable={focusedGame.app.type !== "premium"}
                         uiColor={panelUiColor}
                       />
                     )}

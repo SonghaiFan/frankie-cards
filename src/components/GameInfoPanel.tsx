@@ -1,5 +1,6 @@
 import React, { memo } from "react";
 import { ConversationGame } from "../types/ConversationGame";
+import SharePack from "./SharePack";
 import Button from "./Button";
 import ContourText from "./ContourText";
 
@@ -7,14 +8,14 @@ interface GameInfoPanelProps {
   uiColor?: string;
   game: ConversationGame;
   onStart?: () => void;
-  showStartButton?: boolean;
+  shareable?: boolean;
 }
 
 const GameInfoPanel: React.FC<GameInfoPanelProps> = ({ 
   uiColor,
   game, 
   onStart, 
-  showStartButton = true 
+  shareable = false,
 }) => {
   const titleLength = Array.from(game.ui.startScreen.title.trim()).length;
   const hasLongTitle = titleLength > 18;
@@ -44,8 +45,8 @@ const GameInfoPanel: React.FC<GameInfoPanelProps> = ({
 
       </div>
 
-      {showStartButton && onStart && (
-        <div className="flex shrink-0 justify-center pt-6 lg:justify-end lg:pt-8">
+      {onStart && (
+        <div className="flex shrink-0 items-center justify-center gap-3 pt-6 lg:justify-end lg:pt-8">
           <Button
             className="font-semibold"
             variant="primary"
@@ -53,6 +54,7 @@ const GameInfoPanel: React.FC<GameInfoPanelProps> = ({
           >
             {game.ui.startScreen.startButton}
           </Button>
+          {shareable && <SharePack id={game.testID} title={game.app.title} />}
         </div>
       )}
     </div>

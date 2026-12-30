@@ -313,6 +313,9 @@
     "keyboardHints": "←→ 导航 • ↑↓ 翻转卡片查看更多 • Esc 退出"
   },
   "gameLibrary": {
+    "share": "分享卡包",
+    "copy": "复制卡包链接",
+    "copied": "已复制链接",
     "footnote": "尽头",
     "subtitle": "选择一个对话体验",
     "loading": "加载对话中...",

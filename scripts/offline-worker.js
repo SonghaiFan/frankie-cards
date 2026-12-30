@@ -22,7 +22,12 @@ self.addEventListener("fetch", (event) => {
   const request = event.request;
   const url = new URL(request.url);
   if (request.method !== "GET" || url.origin !== self.location.origin ||
-      !paths.has(url.pathname) || request.headers.has("Authorization")) return;
+      request.headers.has("Authorization")) return;
+  if (request.mode === "navigate" && /^\/packs\/[a-z0-9-]+\/?$/.test(url.pathname)) {
+    event.respondWith(fetch(request).catch(() => caches.match("/", { cacheName })));
+    return;
+  }
+  if (!paths.has(url.pathname)) return;
 
   const cached = () => caches.match(url.pathname, { cacheName });
   if (request.mode === "navigate") {

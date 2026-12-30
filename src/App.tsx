@@ -71,6 +71,7 @@ function App() {
   useEffect(() => {
     const language = i18n.resolvedLanguage ?? i18n.language;
     document.documentElement.lang = language;
+    if (location.pathname.startsWith("/packs/")) return;
     document.title = language.startsWith("zh")
       ? "Frankie Cards · 聊会儿么？情侣、朋友和家人的双语对话卡片"
       : "Frankie Cards · Conversation Cards for Couples, Friends and Families";

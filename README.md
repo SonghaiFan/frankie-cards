@@ -1,12 +1,14 @@
-<h1 align="center"><picture><source media="(prefers-color-scheme: dark)" srcset=".github/brand/icon-dark.svg"><img src=".github/brand/icon-light.svg" width="56" height="56" alt=""></picture><br>Frankie Cards</h1>
+<p align="center"><a href="https://cards.songhai.site/"><img src="public/media/frankie-cards.png" width="960" alt="Frankie Cards · 聊会儿么？ Bilingual conversation cards. Play in your browser, no download required."></a></p>
 
-<p align="center"><b>Turn hard-to-start conversations into cards you can open together—for partners, friends, families, and people who have only just met.</b></p>
+<p align="center">
+  <a href="https://cards.songhai.site/"><img src="https://img.shields.io/badge/Live_Demo-Open_Frankie_Cards-344d41?style=for-the-badge" alt="Live Demo · 打开 Frankie Cards"></a>
+</p>
 
-<p align="center">把难开口的话，变成可以一起翻开的卡片。为伴侣、朋友、家人，以及刚刚认识的人准备。</p>
+<p align="center"><a href="https://cards.songhai.site/packs/long-distance/">Long Distance · 异地恋</a>　 /　 <a href="https://cards.songhai.site/packs/laugh-out-loud/">Laugh Out Loud · 朋友破冰</a>　 /　 <a href="https://cards.songhai.site/packs/talking-with-parents/">Talking with Parents · 与父母的对话</a></p>
 
-<p align="center"><a href="https://cards.songhai.site">Open app / 打开应用</a> · <a href="https://github.com/SonghaiFan/frankie-cards/issues">Issues</a></p>
+<p align="center"><img src="docs/readme/assets/demo.gif" width="760" alt="Frankie Cards in action — change questions, switch themes and write your own question"></p>
 
-<p align="center"><img src="docs/readme/assets/demo.gif" width="760" alt="Frankie Cards — live card deck interaction demo"></p>
+<p align="center">Pass the phone, switch themes, or write your own questions.<br>轮流读题，切换明暗主题，或写下自己的问题。</p>
 
 ## Opening a conversation / 从一张牌开始
 
@@ -17,6 +19,12 @@ Place your phone on the table like a physical card deck—each pack moves from a
 - **Alternating Card Orientation / 交替旋转卡片**：Turn on alternating direction in settings so every other card rotates to face the person sitting across from you. / 开启「交替旋转卡片」后，每隔一张会自动转向坐在对面的人。
 - **Bouba & Kiki Question Energy / Bouba 与 Kiki 提问能量**：Rounded **Bouba** prompts invite warm stories and detail; pointed **Kiki** prompts ask about tension, contradiction, and deeper honesty. Each pack can define an opening card and a fixed closing card that stays last when shuffled. / 圆润的 **Bouba** 展开温暖故事与细节，尖锐的 **Kiki** 追问张力与坦诚；每组牌包可指定开场卡与固定收尾卡。
 - **Curated & Custom Packs / 精选与自建卡包**：Play built-in English and Chinese packs right away, mix topics, or draft private custom packs and submit them for community publishing. / 内置中英双语精选卡包即开即玩，也支持混搭主题或自编私人草稿并提交社区公开。
+
+**Share a pack / 分享卡包** — Select a public pack and use the share button beside Start. The link opens the same pack in your friend's preferred language. Custom creation requires an account. After the first online load, supported browsers can reopen built-in packs offline.
+
+选择公开卡包，点击开始按钮旁的分享图标。朋友打开链接，会按自己的语言偏好看到同一副卡。自建卡包需要登录，内置卡包在支持的浏览器中完成首次缓存后可离线使用。
+
+[How to play / 玩法](https://cards.songhai.site/marketing/) · [Issues / 反馈](https://github.com/SonghaiFan/frankie-cards/issues)
 
 ### Screenshots / 界面截图
 
