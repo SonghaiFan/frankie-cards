@@ -1,3 +1,4 @@
+import { createElement, useEffect } from "react";
 import "./ExternalSite.css";
 
 type ExternalPage = "marketing" | "privacy" | "support";
@@ -27,6 +28,14 @@ const Footer = ({ page }: { page: ExternalPage }) => (
 );
 
 function MarketingPage() {
+  useEffect(() => {
+    const script = document.createElement("script");
+    script.type = "module";
+    script.src = "/frankie-series.js";
+    document.head.append(script);
+    return () => script.remove();
+  }, []);
+
   return (
     <div className="site-shell">
       <Header page="marketing" />
@@ -67,6 +76,10 @@ function MarketingPage() {
         <section className="marketing-note" aria-label="About Frankie Cards">
           <h2>Make a pack of your own.</h2>
           <p>Sign in to write your own questions and follow-ups. Keep a pack private or submit it for community review. <a href="https://github.com/SonghaiFan/frankie-cards">Explore the source on GitHub ↗</a></p>
+        </section>
+        <section style={{ marginBottom: "4rem" }}>
+          <h2>More from Frankie · 更多 Frankie 产品</h2>
+          {createElement("frankie-series")}
         </section>
       </main>
       <Footer page="marketing" />
