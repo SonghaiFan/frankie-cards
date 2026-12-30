@@ -1,4 +1,3 @@
-import { createElement, useEffect } from "react";
 import "./ExternalSite.css";
 
 type ExternalPage = "marketing" | "privacy" | "support";
@@ -28,14 +27,6 @@ const Footer = ({ page }: { page: ExternalPage }) => (
 );
 
 function MarketingPage() {
-  useEffect(() => {
-    const script = document.createElement("script");
-    script.type = "module";
-    script.src = "/frankie-series.js";
-    document.head.append(script);
-    return () => script.remove();
-  }, []);
-
   return (
     <div className="site-shell">
       <Header page="marketing" />
@@ -77,10 +68,16 @@ function MarketingPage() {
           <h2>Make a pack of your own.</h2>
           <p>Sign in to write your own questions and follow-ups. Keep a pack private or submit it for community review. <a href="https://github.com/SonghaiFan/frankie-cards">Explore the source on GitHub ↗</a></p>
         </section>
-        <section style={{ marginBottom: "4rem" }}>
-          <h2>More from Frankie · 更多 Frankie 产品</h2>
-          {createElement("frankie-series")}
-        </section>
+        <a className="series-link" href="https://one.songhai.site/#apps" target="_blank" rel="noopener noreferrer" title="Frankie One">
+          <span className="series-stack" aria-hidden="true">
+            <img src="/series/frankie-dictionary.png" width="32" height="32" alt="" />
+            <img src="/series/frankie-mbti.png" width="32" height="32" alt="" />
+            <img src="/series/frankie-cards.png" width="32" height="32" alt="" />
+            <span>⋯</span>
+          </span>
+          <span>Learn more · 了解更多</span>
+          <span aria-hidden="true">↗</span>
+        </a>
       </main>
       <Footer page="marketing" />
     </div>
